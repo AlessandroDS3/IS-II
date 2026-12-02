@@ -4,37 +4,37 @@ Sistema Académico - Organización Académica
 
 □ Feature: Gestión de estudiantes
 └ Dado: sesión iniciada como coordinador
-  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 466B, 227ms]
+  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 466B, 214ms]
   √  THEN el código de respuesta es 200
   √  AND usuario.usuario es 'coordinador'
   √  AND responde en menos de 5 s
 
 └ Escenario: listar estudiantes por apellido
-  GET http://127.0.0.1:5050/api/v1/estudiantes?q=quispe [200 OK, 346B, 11ms]
+  GET http://127.0.0.1:5050/api/v1/estudiantes?q=quispe [200 OK, 346B, 9ms]
   √  THEN el código de respuesta es 200
   √  AND la respuesta tiene 1 elementos
   √  AND [0].codigo_estudiante es 'E001'
   √  AND responde en menos de 5 s
 
 └ Escenario: registrar estudiante con éxito
-  POST http://127.0.0.1:5050/api/v1/estudiantes [201 CREATED, 255B, 6ms]
+  POST http://127.0.0.1:5050/api/v1/estudiantes [201 CREATED, 255B, 8ms]
   √  THEN el código de respuesta es 201
   √  AND responde en menos de 5 s
 
 └ Escenario: registrar estudiante sin código
-  POST http://127.0.0.1:5050/api/v1/estudiantes [400 BAD REQUEST, 265B, 4ms]
+  POST http://127.0.0.1:5050/api/v1/estudiantes [400 BAD REQUEST, 265B, 6ms]
   √  THEN el código de respuesta es 400
   √  AND el mensaje de error contiene "obligatorios"
   √  AND responde en menos de 5 s
 
 └ Escenario: consultar estudiante inexistente
-  GET http://127.0.0.1:5050/api/v1/estudiantes/999 [404 NOT FOUND, 238B, 7ms]
+  GET http://127.0.0.1:5050/api/v1/estudiantes/999 [404 NOT FOUND, 238B, 9ms]
   √  THEN el código de respuesta es 404
   √  AND responde en menos de 5 s
 
 □ Feature: Panel del coordinador
 └ Escenario: pendientes compuestos por los módulos dueños
-  GET http://127.0.0.1:5050/api/v1/coordinador/pendientes [200 OK, 240B, 4ms]
+  GET http://127.0.0.1:5050/api/v1/coordinador/pendientes [200 OK, 240B, 7ms]
   √  THEN el código de respuesta es 200
   √  AND la respuesta incluye preguntas
   √  AND la respuesta incluye lecturas
@@ -55,9 +55,9 @@ Sistema Académico - Organización Académica
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              assertions │                20 │                0 │
 ├─────────────────────────┴───────────────────┴──────────────────┤
-│ total run duration: 764ms                                      │
+│ total run duration: 765ms                                      │
 ├────────────────────────────────────────────────────────────────┤
 │ total data received: 514B (approx)                             │
 ├────────────────────────────────────────────────────────────────┤
-│ average response time: 43ms [min: 4ms, max: 227ms, s.d.: 82ms] │
+│ average response time: 42ms [min: 6ms, max: 214ms, s.d.: 76ms] │
 └────────────────────────────────────────────────────────────────┘

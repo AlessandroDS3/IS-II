@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema Académico</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <span class="marca">Sistema Académico</span>
+    <nav id="menu" aria-label="Secciones" hidden></nav>
+    <div id="cuenta" class="cuenta" hidden>
+      <span id="nombre-usuario"></span>
+      <button id="salir" type="button" class="secundario">Salir</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+    <section id="vista-login" class="tarjeta estrecha">
+      <h1>Iniciar sesión</h1>
+      <form id="form-login">
+        <label>Usuario <input id="usuario" name="usuario" autocomplete="username" required></label>
+        <label>Contraseña <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required></label>
+        <button id="entrar" type="submit">Entrar</button>
+      </form>
+      <p class="nota">Cliente SPA desacoplado: se autentica con un token JWT y consume solo la API REST <code>/api/v1</code>.</p>
+    </section>
+
+    <section id="vista-contenido" hidden></section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

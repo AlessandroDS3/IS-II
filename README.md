@@ -47,13 +47,26 @@ La documentación del rediseño (Práctica 08) está en [`docs/`](docs/) por sem
    .\.venv\Scripts\python.exe .\Sistema_Academico\run.py
    ```
 
+## Interfaces
+
+| URL | Qué es |
+|---|---|
+| `/app/` | Cliente SPA nuevo (carpeta `cliente_spa/`): consume solo la API con un token JWT |
+| `/api/v1` | API REST JSON de los módulos (`POST /api/v1/auth/token` entrega el token) |
+| `/api/docs` | Documentación OpenAPI en Swagger UI |
+| `/` | Web HTML original (se reemplaza progresivamente) |
+
+Variables nuevas: `SISTEMA_JWT_SECRET`, `SISTEMA_JWT_VIGENCIA` (segundos), `SISTEMA_CORS_ORIGENES` (si el
+cliente se publica en otro dominio) y `SISTEMA_DATABASE_URL_<MODULO>` (conexión propia de un módulo).
+
 ## Ejecutar sin MySQL (demostración)
 
 ```powershell
 .\.venv\Scripts\python.exe .\Sistema_Academico\demo\servidor_demo.py
 ```
 
-Levanta la aplicación con datos en memoria en http://127.0.0.1:5050 (cuentas `coordinador`, `director`,
+Levanta la aplicación con datos en memoria en http://127.0.0.1:5050: cliente SPA en `/app/`, documentación de la
+API (Swagger UI) en `/api/docs` y web HTML original en `/` (cuentas `coordinador`, `director`,
 `docente` y `estudiante`; la contraseña está en `Sistema_Academico/demo/memoria.py`).
 
 ## Pruebas

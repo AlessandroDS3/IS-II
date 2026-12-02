@@ -1,0 +1,2334 @@
+openapi: 3.0.3
+info:
+  title: Sistema Académico - API REST del monolito modular
+  version: 1.0.0
+  description: 'API REST de los seis módulos (contextos delimitados de DDD). Generada desde el código (code first) con herramientas/generar_openapi.py.
+
+
+    1. Obtenga un token con `POST /auth/token`.
+
+    2. Pulse **Authorize** y pegue el token.
+
+    Errores: `{"error": "...", "codigo": 4xx}`.'
+servers:
+- url: /api/v1
+  description: Mismo servidor que sirve esta documentación
+- url: http://127.0.0.1:5050/api/v1
+  description: Servidor de demostración (datos en memoria)
+- url: http://127.0.0.1:5000/api/v1
+  description: Local con MySQL
+tags:
+- name: Identidad y Acceso
+  description: Autenticación (JWT y sesión) y administración de cuentas.
+- name: Organización Académica
+  description: Estudiantes, catálogos académicos y panel del coordinador.
+- name: Banco de Preguntas
+  description: Revisión de preguntas (coordinador) y autoría (docente).
+- name: Diseño de Evaluaciones
+  description: Simulacros, exámenes, configuración y claves.
+- name: Evaluación
+  description: Cargas OMR, lecturas, validación de cartillas y cálculo de resultados.
+- name: Publicación y Ranking
+  description: Publicación, ranking, estadísticas y resultados del estudiante.
+- name: General
+  description: Información de la API.
+paths:
+  /:
+    get:
+      tags:
+      - General
+      summary: Información de la API y módulos disponibles
+      operationId: indice_api_general
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+  /auth/sesion:
+    post:
+      tags:
+      - Identidad y Acceso
+      summary: Iniciar sesión con cookie (compatibilidad con la web HTML)
+      operationId: iniciar_sesion_identidad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credenciales'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Demasiados intentos fallidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Identidad y Acceso
+      summary: Cerrar la sesión con cookie
+      operationId: cerrar_sesion_identidad
+      responses:
+        '204':
+          description: Sin contenido
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/token:
+    post:
+      tags:
+      - Identidad y Acceso
+      summary: Obtener un token JWT (autenticación sin estado)
+      operationId: emitir_token_identidad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credenciales'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Demasiados intentos fallidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/yo:
+    get:
+      tags:
+      - Identidad y Acceso
+      summary: Cuenta autenticada y sus roles vigentes
+      operationId: yo_identidad
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cuenta'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cargas/{id_carga}:
+    get:
+      tags:
+      - Evaluación
+      summary: Detalle e historial de una carga OMR
+      operationId: obtener_carga_evaluacion
+      parameters:
+      - name: id_carga
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cartillas/{id_cartilla}/validacion:
+    post:
+      tags:
+      - Evaluación
+      summary: Validar una cartilla sin lecturas pendientes
+      operationId: validar_evaluacion
+      parameters:
+      - name: id_cartilla
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vacio'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /coordinador/pendientes:
+    get:
+      tags:
+      - Organización Académica
+      summary: Pendientes del coordinador (compuestos por Banco y Evaluación)
+      operationId: pendientes_organizacion
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pendientes'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /director/estadisticas:
+    get:
+      tags:
+      - Publicación y Ranking
+      summary: Estadísticas institucionales por ciclo
+      operationId: estadisticas_publicacion_ranking
+      parameters:
+      - name: ciclo
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 0 = todos
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **DIRECTOR**.
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /docente/estadisticas:
+    get:
+      tags:
+      - Banco de Preguntas
+      summary: Estadísticas de las preguntas del docente
+      operationId: estadisticas_banco_preguntas
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **DOCENTE**.
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lista'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /docente/preguntas:
+    get:
+      tags:
+      - Banco de Preguntas
+      summary: Preguntas del docente autenticado
+      operationId: mis_preguntas_banco_preguntas
+      parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: materia
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: examen
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **DOCENTE**.
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lista'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /docente/preguntas/{id_pregunta}:
+    get:
+      tags:
+      - Banco de Preguntas
+      summary: Detalle de una pregunta propia (version opcional)
+      operationId: mi_pregunta_banco_preguntas
+      parameters:
+      - name: id_pregunta
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: version
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Versión histórica
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **DOCENTE**.
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /estudiante/resultados:
+    get:
+      tags:
+      - Publicación y Ranking
+      summary: Resultados publicados del estudiante autenticado
+      operationId: mis_resultados_publicacion_ranking
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **ESTUDIANTE**.
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lista'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /estudiante/resultados/{id_resultado}:
+    get:
+      tags:
+      - Publicación y Ranking
+      summary: Resultado publicado, materias y detalle
+      operationId: mi_resultado_publicacion_ranking
+      parameters:
+      - name: id_resultado
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **ESTUDIANTE**.
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /estudiantes:
+    get:
+      tags:
+      - Organización Académica
+      summary: 'Listar estudiantes (q: código, nombre o apellido)'
+      operationId: listar_estudiantes_organizacion
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Texto a buscar
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lista'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Organización Académica
+      summary: Registrar estudiante
+      operationId: registrar_estudiante_organizacion
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Estudiante'
+      responses:
+        '201':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de integridad (duplicado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /estudiantes/{id_estudiante}:
+    get:
+      tags:
+      - Organización Académica
+      summary: Obtener estudiante
+      operationId: obtener_estudiante_organizacion
+      parameters:
+      - name: id_estudiante
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags:
+      - Organización Académica
+      summary: Actualizar estudiante
+      operationId: actualizar_estudiante_organizacion
+      parameters:
+      - name: id_estudiante
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Estudiante'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de integridad (duplicado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /estudiantes/{id_estudiante}/estado:
+    patch:
+      tags:
+      - Organización Académica
+      summary: Activar o desactivar estudiante
+      operationId: cambiar_estado_estudiante_organizacion
+      parameters:
+      - name: id_estudiante
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes:
+    post:
+      tags:
+      - Diseño de Evaluaciones
+      summary: Crear examen de un área en un simulacro
+      operationId: crear_examen_diseno_evaluaciones
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoExamen'
+      responses:
+        '201':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      tags:
+      - Publicación y Ranking
+      summary: Catálogo de exámenes con área y simulacro
+      operationId: examenes_publicacion_ranking
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lista'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/calculo:
+    post:
+      tags:
+      - Evaluación
+      summary: Calcular resultados de las cartillas validadas
+      operationId: calcular_evaluacion
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vacio'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calculo'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/cargas:
+    get:
+      tags:
+      - Evaluación
+      summary: Cargas OMR del examen con su lectura (pagina, estado)
+      operationId: listar_cargas_evaluacion
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: pagina
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Desde 1
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Estado de la carga
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/configuracion:
+    get:
+      tags:
+      - Diseño de Evaluaciones
+      summary: Configuración, versiones, claves y distribución del examen
+      operationId: configuracion_diseno_evaluaciones
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/lecturas:
+    get:
+      tags:
+      - Evaluación
+      summary: Lecturas por revisar e historial de correcciones
+      operationId: lecturas_evaluacion
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/preguntas:
+    patch:
+      tags:
+      - Diseño de Evaluaciones
+      summary: Habilitar o cerrar la recepción de preguntas
+      operationId: habilitar_preguntas_diseno_evaluaciones
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionPreguntas'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/publicacion:
+    post:
+      tags:
+      - Publicación y Ranking
+      summary: Publicar los resultados revisados del examen
+      operationId: publicar_publicacion_ranking
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vacio'
+      responses:
+        '201':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/ranking:
+    get:
+      tags:
+      - Publicación y Ranking
+      summary: Ranking publicado (empates por puntaje exacto)
+      operationId: ranking_publicacion_ranking
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FilaRanking'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/resultados:
+    get:
+      tags:
+      - Evaluación
+      summary: Resultados calculados del examen
+      operationId: resultados_evaluacion
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lista'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/resultados/{id_resultado}:
+    get:
+      tags:
+      - Evaluación
+      summary: Resultado y detalle por pregunta
+      operationId: resultado_evaluacion
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: id_resultado
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /examenes/{id_examen}/resumen:
+    get:
+      tags:
+      - Diseño de Evaluaciones
+      summary: Resumen del examen y siguiente etapa sugerida
+      operationId: resumen_examen_diseno_evaluaciones
+      parameters:
+      - name: id_examen
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /organizacion/catalogos:
+    get:
+      tags:
+      - Organización Académica
+      summary: Catálogos académicos (áreas, ejes, materias, ciclos, grupos, docentes)
+      operationId: catalogos_organizacion
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /preguntas:
+    get:
+      tags:
+      - Banco de Preguntas
+      summary: Banco de preguntas filtrado (estado, materia, area, eje, examen)
+      operationId: consultar_banco_banco_preguntas
+      parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          type: string
+        description: BORRADOR, REVISION, APROBADA o INACTIVA
+      - name: materia
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: eje
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: examen
+        in: query
+        required: false
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /preguntas/{id_pregunta}/revision:
+    post:
+      tags:
+      - Banco de Preguntas
+      summary: Aprobar o devolver una pregunta en revisión
+      operationId: revisar_pregunta_banco_preguntas
+      parameters:
+      - name: id_pregunta
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionPregunta'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /respuestas/{id_respuesta}/correccion:
+    post:
+      tags:
+      - Evaluación
+      summary: Corregir una respuesta leída (conserva la lectura original)
+      operationId: corregir_evaluacion
+      parameters:
+      - name: id_respuesta
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Correccion'
+      responses:
+        '201':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /resultados/{id_resultado}/revision:
+    post:
+      tags:
+      - Evaluación
+      summary: Marcar un resultado calculado como revisado
+      operationId: revisar_evaluacion
+      parameters:
+      - name: id_resultado
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Vacio'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /simulacros:
+    get:
+      tags:
+      - Diseño de Evaluaciones
+      summary: Simulacros, exámenes, ciclos y áreas activas
+      operationId: listar_simulacros_diseno_evaluaciones
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Diseño de Evaluaciones
+      summary: Crear simulacro con un examen por área
+      operationId: crear_simulacro_diseno_evaluaciones
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoSimulacro'
+      responses:
+        '201':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /usuarios:
+    get:
+      tags:
+      - Identidad y Acceso
+      summary: Listar cuentas
+      operationId: listar_usuarios_identidad
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lista'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Identidad y Acceso
+      summary: Crear cuenta (publica el evento RolesAsignados)
+      operationId: crear_usuario_identidad
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoUsuario'
+      responses:
+        '201':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de integridad (duplicado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /usuarios/{id_usuario}/estado:
+    patch:
+      tags:
+      - Identidad y Acceso
+      summary: Activar o desactivar una cuenta
+      operationId: cambiar_estado_identidad
+      parameters:
+      - name: id_usuario
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /usuarios/{id_usuario}/roles:
+    put:
+      tags:
+      - Identidad y Acceso
+      summary: Reemplazar los roles de una cuenta
+      operationId: cambiar_roles_identidad
+      parameters:
+      - name: id_usuario
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Roles'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objeto'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /versiones/{id_version}/clave:
+    post:
+      tags:
+      - Diseño de Evaluaciones
+      summary: Confirmar una nueva revisión de clave de una versión
+      operationId: crear_clave_diseno_evaluaciones
+      parameters:
+      - name: id_version
+        in: path
+        required: true
+        schema:
+          type: integer
+      security:
+      - bearerAuth: []
+      - cookieSesion: []
+      description: Requiere el rol **COORDINADOR** (o DIRECTOR).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Clave'
+      responses:
+        '201':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensaje'
+        '400':
+          description: Datos no válidos o regla de negocio incumplida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sin token válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieSesion:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Compatibilidad con la web HTML
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      - codigo
+      properties:
+        error:
+          type: string
+          example: Selecciona un examen.
+        codigo:
+          type: integer
+          example: 400
+    Credenciales:
+      type: object
+      required:
+      - usuario
+      - contrasena
+      properties:
+        usuario:
+          type: string
+          example: coordinador
+        contrasena:
+          type: string
+          format: password
+          example: Demo-2026
+    Cuenta:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        usuario:
+          type: string
+          example: coordinador
+        nombre:
+          type: string
+          example: Coordinador
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rol'
+    Rol:
+      type: string
+      enum:
+      - ESTUDIANTE
+      - DOCENTE
+      - COORDINADOR
+      - DIRECTOR
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        tipo:
+          type: string
+          example: Bearer
+        expira_en:
+          type: integer
+          description: Segundos de vigencia
+          example: 3600
+        usuario:
+          $ref: '#/components/schemas/Cuenta'
+    NuevoUsuario:
+      type: object
+      required:
+      - username
+      - nombres
+      - apellidos
+      - contrasena
+      - roles
+      properties:
+        username:
+          type: string
+          example: rosa.ccama
+        nombres:
+          type: string
+          example: Rosa
+        apellidos:
+          type: string
+          example: Ccama
+        contrasena:
+          type: string
+          format: password
+          minLength: 8
+          example: clave-2026
+          description: Al menos 8 caracteres, con letras y números
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rol'
+          example:
+          - DOCENTE
+    CambioEstado:
+      type: object
+      required:
+      - estado
+      properties:
+        estado:
+          type: string
+          enum:
+          - ACTIVO
+          - INACTIVO
+    Roles:
+      type: object
+      required:
+      - roles
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rol'
+    Estudiante:
+      type: object
+      required:
+      - codigo
+      - nombres
+      - apellidos
+      properties:
+        codigo:
+          type: string
+          example: E003
+        nombres:
+          type: string
+          example: Carla
+        apellidos:
+          type: string
+          example: Huanca
+        dni:
+          type: string
+          example: '70000003'
+        email:
+          type: string
+          format: email
+        telefono:
+          type: string
+    RevisionPregunta:
+      type: object
+      required:
+      - version
+      - accion
+      properties:
+        version:
+          type: integer
+          description: Versión que se revisó (control de concurrencia)
+          example: 11
+        accion:
+          type: string
+          enum:
+          - aprobar
+          - devolver
+        observacion:
+          type: string
+          description: Obligatoria al devolver
+    NuevoSimulacro:
+      type: object
+      required:
+      - nombre
+      - fecha
+      - ciclo
+      - areas
+      properties:
+        nombre:
+          type: string
+          example: Simulacro de enero
+        fecha:
+          type: string
+          format: date
+          example: '2027-01-15'
+        ciclo:
+          type: integer
+          example: 1
+        areas:
+          type: array
+          items:
+            type: integer
+          example:
+          - 1
+          - 2
+          description: Áreas distintas
+    NuevoExamen:
+      type: object
+      required:
+      - nombre
+      - fecha
+      - simulacro
+      - area
+      properties:
+        nombre:
+          type: string
+        fecha:
+          type: string
+          format: date
+        simulacro:
+          type: integer
+        area:
+          type: integer
+    AccionPreguntas:
+      type: object
+      required:
+      - accion
+      properties:
+        accion:
+          type: string
+          enum:
+          - habilitar
+          - cerrar
+    Clave:
+      type: object
+      required:
+      - respuestas
+      - motivo
+      properties:
+        respuestas:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - A
+            - B
+            - C
+            - D
+            - E
+          example:
+            '1': A
+            '2': B
+        motivo:
+          type: string
+          example: Clave oficial
+    Correccion:
+      type: object
+      required:
+      - resolucion
+      - motivo
+      properties:
+        resolucion:
+          type: string
+          enum:
+          - MARCA_UNICA
+          - BLANCO
+          - MULTIPLE_CONFIRMADA
+        marca:
+          type: string
+          enum:
+          - A
+          - B
+          - C
+          - D
+          - E
+          description: Obligatoria con MARCA_UNICA
+        motivo:
+          type: string
+          example: Doble marca, se confirma B
+    Vacio:
+      type: object
+      description: Sin datos (envíe {})
+    Mensaje:
+      type: object
+      properties:
+        mensaje:
+          type: string
+      additionalProperties: true
+    Pendientes:
+      type: object
+      properties:
+        preguntas:
+          type: integer
+        lecturas:
+          type: integer
+        calculos:
+          type: integer
+        publicaciones:
+          type: integer
+    Calculo:
+      type: object
+      properties:
+        examen:
+          type: integer
+        resultados_calculados:
+          type: integer
+    FilaRanking:
+      type: object
+      properties:
+        posicion:
+          type: integer
+        codigo_estudiante:
+          type: string
+        estudiante:
+          type: string
+        puntaje:
+          type: number
+        porcentaje:
+          type: number
+        aciertos:
+          type: integer
+        errores:
+          type: integer
+        en_blanco:
+          type: integer
+    Objeto:
+      type: object
+      additionalProperties: true
+    Lista:
+      type: array
+      items:
+        type: object
+        additionalProperties: true

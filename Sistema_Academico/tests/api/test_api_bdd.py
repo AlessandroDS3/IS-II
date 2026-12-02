@@ -21,9 +21,12 @@ class Contexto:
         self.almacen = aplicacion.extensions['almacen_demo']
         self.cliente = aplicacion.test_client()
         self.respuesta = None
+        self.token = None
 
     def enviar(self, metodo, url, cuerpo=None):
         opciones = {} if cuerpo is None else {'json': cuerpo}
+        if self.token:
+            opciones['headers'] = {'Authorization': f'Bearer {self.token}'}
         self.respuesta = self.cliente.open(url, method=metodo, **opciones)
         return self.respuesta
 
@@ -53,6 +56,25 @@ def api_en_ejecucion(contexto):
 @given(parsers.parse('que inicié sesión como "{usuario}"'))
 def sesion_iniciada(contexto, usuario):
     assert contexto.enviar('POST', '/api/v1/auth/sesion', {'usuario': usuario, 'contrasena': CONTRASENA_DEMO}).status_code == 200
+
+
+@given(parsers.parse('que obtuve un token como "{usuario}"'))
+def token_obtenido(contexto, usuario):
+    respuesta = contexto.cliente.post('/api/v1/auth/token', json={'usuario': usuario, 'contrasena': CONTRASENA_DEMO})
+    assert respuesta.status_code == 200
+    contexto.token = respuesta.json['token']
+    assert not contexto.cliente.get_cookie('session'), 'el token no debe crear sesión de servidor'
+
+
+@given('que el token fue alterado')
+def token_alterado(contexto):
+    cabecera, carga, firma = contexto.token.split('.')
+    contexto.token = '.'.join([cabecera, carga, firma[:-4] + ('AAAA' if not firma.endswith('AAAA') else 'BBBB')])
+
+
+@given(parsers.parse('que la cuenta "{usuario}" fue desactivada'))
+def cuenta_desactivada(contexto, usuario):
+    next(u for u in contexto.almacen['usuarios'].values() if u['username'] == usuario)['estado'] = 'INACTIVO'
 
 
 @when(parsers.parse('inicio sesión como "{usuario}" con la contraseña de demostración'))

@@ -40,7 +40,7 @@ def _expectativa(expr):
     raise ValueError(tipo)
 
 
-def peticion(nombre, metodo, ruta, *, dado, cuando, entonces, cuerpo=None, espera=(), previo=''):
+def peticion(nombre, metodo, ruta, *, dado, cuando, entonces, cuerpo=None, espera=(), previo='', token=False):
     pruebas = [f'// GIVEN {dado}', f'// WHEN {cuando}', f'// THEN {entonces}', 'const lodash = require("lodash");']
     pruebas += [_expectativa(e) for e in espera]
     pruebas.append(f'pm.test("AND responde en menos de {TIEMPO_MAXIMO_MS // 1000} s", () => '
@@ -49,7 +49,8 @@ def peticion(nombre, metodo, ruta, *, dado, cuando, entonces, cuerpo=None, esper
         'name': nombre,
         'event': [{'listen': 'prerequest', 'script': {'type': 'text/javascript', 'exec': [f'// GIVEN {dado}'] + ([previo] if previo else [])}},
                   {'listen': 'test', 'script': {'type': 'text/javascript', 'exec': pruebas}}],
-        'request': {'method': metodo, 'header': [{'key': 'Accept', 'value': 'application/json'}],
+        'request': {'method': metodo, 'header': [{'key': 'Accept', 'value': 'application/json'}]
+                    + ([{'key': 'Authorization', 'value': 'Bearer {{token}}'}] if token else []),
                     'url': {'raw': '{{baseUrl}}' + ruta, 'host': ['{{baseUrl}}'],
                             'path': [p for p in ruta.split('?')[0].split('/') if p],
                             **({'query': [{'key': k, 'value': v} for k, v in (q.split('=') for q in ruta.split('?')[1].split('&'))]}
@@ -94,6 +95,20 @@ COLECCIONES = {
             peticion('Escenario: consultar mi cuenta', 'GET', '/auth/yo', dado='inicié sesión como coordinador',
                      cuando='envío GET /auth/yo', entonces='recibo mi usuario y mis roles',
                      espera=[('status', 200), ('igual', 'roles[0]', 'COORDINADOR')]),
+        ]),
+        carpeta('Feature: Autenticación sin estado (JWT, semana 3)', 'POST /auth/token y uso de Authorization: Bearer', [
+            peticion('Escenario: obtener token con credenciales válidas', 'POST', '/auth/token',
+                     dado='la cuenta "director" está activa', cuando='envío POST /auth/token',
+                     entonces='recibo un JWT de tipo Bearer y lo guardo en {{token}}',
+                     cuerpo={'usuario': 'director', 'contrasena': '{{contrasena}}'},
+                     espera=[('status', 200), ('igual', 'tipo', 'Bearer'), ('guardar', 'token', 'token')]),
+            peticion('Escenario: consumir la API con el token', 'GET', '/auth/yo', dado='tengo un token de director',
+                     cuando='envío GET /auth/yo con Authorization: Bearer {{token}}', entonces='la API me identifica por el token',
+                     espera=[('status', 200), ('igual', 'roles[0]', 'DIRECTOR')], token=True),
+            peticion('Escenario: token alterado', 'GET', '/auth/yo', dado='el token fue modificado',
+                     cuando='envío GET /auth/yo con un token inválido', entonces='responde 401',
+                     previo='pm.request.headers.upsert({key: "Authorization", value: "Bearer " + pm.collectionVariables.get("token") + "x"});',
+                     espera=[('status', 401), ('error', 'Token inválido')], token=True),
         ]),
         carpeta('Feature: Gestión de usuarios', 'GET/POST /usuarios, PATCH estado, PUT roles', [
             peticion('Escenario: crear usuario con éxito', 'POST', '/usuarios',

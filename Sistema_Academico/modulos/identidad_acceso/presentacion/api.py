@@ -4,7 +4,7 @@ from flask import current_app, g, session
 from compartido.presentacion.api_json import caso_de_uso, crear_blueprint, cuerpo_json, error, ok, requiere_servicio
 from modulos.identidad_acceso.dominio.limitador_intentos import LimitadorIntentos
 from modulos.identidad_acceso.dominio.rol import ROLES_CON_PANEL, Rol
-from modulos.identidad_acceso.presentacion.seguridad_api import EXTENSION_ACCESO, requiere_autenticacion
+from modulos.identidad_acceso.presentacion.seguridad_api import EXTENSION_ACCESO, EXTENSION_TOKENS, requiere_autenticacion
 
 COORDINADOR = Rol.COORDINADOR
 
@@ -45,7 +45,14 @@ def crear_api(servicios):
             return None, error('Esta cuenta no tiene acceso a los paneles disponibles.', 403)
         return {'id': cuenta['id'], 'usuario': cuenta['usuario'], 'nombre': cuenta['nombre'], 'roles': roles}, None
 
-    api.credenciales = credenciales  # la semana 3 la reutiliza para emitir tokens
+    @api.post('/auth/token')
+    @caso_de_uso
+    def emitir_token():
+        """Autenticación sin estado: devuelve un JWT para enviar en Authorization: Bearer <token>."""
+        cuenta, respuesta_error = credenciales()
+        if respuesta_error:
+            return respuesta_error
+        return ok(current_app.extensions[EXTENSION_TOKENS].emitir(cuenta))
 
     @api.post('/auth/sesion')
     @caso_de_uso

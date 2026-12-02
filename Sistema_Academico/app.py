@@ -5,7 +5,7 @@ import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, redirect, request, send_from_directory
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import create_engine
 
@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 RAIZ = Path(__file__).parent
 DATOS_PRIVADOS = RAIZ / 'datos_privados'
 MAX_SUBIDA_BYTES = 40 * 1024 * 1024
+CLIENTE_SPA = Path(os.environ.get('SISTEMA_CLIENTE_SPA', RAIZ.parent / 'cliente_spa'))
 
 
 def _clave_secreta():
@@ -79,11 +80,45 @@ def construir_servicios(motor, modulos=MODULOS, configuracion=None, entorno=os.e
     return ServiciosWeb(**servicios)
 
 
+def _registrar_cliente_spa(app):
+    """Sirve el cliente SPA (carpeta cliente_spa/) en /app. Es estático y solo usa la API REST: puede
+    publicarse en cualquier otro servidor web sin cambiar el backend."""
+    if not CLIENTE_SPA.is_dir():
+        return
+
+    @app.get('/app')
+    def cliente_spa_inicio():
+        return redirect('/app/')
+
+    @app.get('/app/')
+    @app.get('/app/<path:archivo>')
+    def cliente_spa(archivo='index.html'):
+        return send_from_directory(CLIENTE_SPA, archivo)
+
+
+def _configurar_cors(app):
+    """CORS para la API cuando el cliente se publica en otro origen (SISTEMA_CORS_ORIGENES separados por comas)."""
+    origenes = {o.strip() for o in os.environ.get('SISTEMA_CORS_ORIGENES', '').split(',') if o.strip()}
+    if not origenes:
+        return
+
+    @app.after_request
+    def cabeceras_cors(respuesta):
+        origen = request.headers.get('Origin')
+        if request.path.startswith('/api/') and origen in origenes:
+            respuesta.headers.update({'Access-Control-Allow-Origin': origen, 'Vary': 'Origin',
+                                      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+                                      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS'})
+        return respuesta
+
+
 def crear_app(servicio_prueba=None, database_url=None, servicios=None):
     """Crea la aplicación. database_url tiene prioridad sobre la variable SISTEMA_DATABASE_URL.
     `servicios` permite inyectar otros adaptadores (por ejemplo, los de memoria de demo/memoria.py)."""
     app = Flask(__name__, template_folder='presentacion/vistas', static_folder='presentacion/vistas/recursos', static_url_path='/recursos')
     app.secret_key = _clave_secreta()
+    app.config['JWT_SECRET_KEY'] = os.environ.get('SISTEMA_JWT_SECRET') or app.secret_key
+    app.config['JWT_VIGENCIA_SEGUNDOS'] = int(os.environ.get('SISTEMA_JWT_VIGENCIA', '3600'))
     CSRFProtect(app)
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=_cookie_segura(),
                       MAX_CONTENT_LENGTH=MAX_SUBIDA_BYTES)
@@ -95,6 +130,8 @@ def crear_app(servicio_prueba=None, database_url=None, servicios=None):
     else:
         servicios = ServiciosWeb(acceso=servicio_prueba)
     registrar_rutas(app, servicios, MODULOS)
+    _registrar_cliente_spa(app)
+    _configurar_cors(app)
     return app
 
 

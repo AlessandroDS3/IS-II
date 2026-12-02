@@ -2,11 +2,15 @@
 
 No conoce los módulos concretos: recibe la lista desde la raíz de composición (app.py).
 """
-from flask import abort, request, session
+from pathlib import Path
+
+from flask import abort, request, send_from_directory, session
 
 from compartido.presentacion.api_json import PREFIJO_API, registrar_manejadores_api
 from compartido.presentacion.soporte_web import ETAPAS_EXAMEN, crear_proteger
 from modulos.identidad_acceso.contrato import Rol, puede_acceder
+
+CARPETA_OPENAPI = Path(__file__).resolve().parents[2] / 'presentacion' / 'openapi'
 
 # Páginas de detalle que se muestran dentro de la etapa indicada del espacio del examen.
 ETAPA_DE_DETALLE = {'detalle_resultado_coordinador': 'resultados_coordinador', 'detalle_carga': 'cartillas'}
@@ -50,7 +54,16 @@ def _registrar_api(app, apis, modulos):
 
     @app.get(PREFIJO_API)
     def indice_api():
-        return {'api': 'Sistema Académico', 'version': 'v1', 'modulos': [modulo.NOMBRE for modulo in modulos]}
+        return {'api': 'Sistema Académico', 'version': 'v1', 'modulos': [modulo.NOMBRE for modulo in modulos],
+                'documentacion': '/api/docs', 'openapi': PREFIJO_API + '/openapi.yaml'}
+
+    @app.get(PREFIJO_API + '/openapi.yaml')
+    def especificacion_openapi():
+        return send_from_directory(CARPETA_OPENAPI, 'openapi.yaml', mimetype='application/yaml')
+
+    @app.get('/api/docs')
+    def documentacion_api():
+        return send_from_directory(CARPETA_OPENAPI, 'swagger.html')
 
 
 def registrar_rutas(app, servicios, modulos):

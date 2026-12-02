@@ -232,6 +232,182 @@
       ]
     },
     {
+      "name": "Feature: Autenticación sin estado (JWT, semana 3)",
+      "description": "POST /auth/token y uso de Authorization: Bearer",
+      "item": [
+        {
+          "name": "Escenario: obtener token con credenciales válidas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"director\" está activa"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"director\" está activa",
+                  "// WHEN envío POST /auth/token",
+                  "// THEN recibo un JWT de tipo Bearer y lo guardo en {{token}}",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND tipo es 'Bearer'\", () => pm.expect(lodash.get(pm.response.json(), \"tipo\")).to.eql(\"Bearer\"));",
+                  "pm.collectionVariables.set(\"token\", lodash.get(pm.response.json(), \"token\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "token"
+              ]
+            },
+            "description": "**Dado** la cuenta \"director\" está activa\n\n**Cuando** envío POST /auth/token\n\n**Entonces** recibo un JWT de tipo Bearer y lo guardo en {{token}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"director\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: consumir la API con el token",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN tengo un token de director"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN tengo un token de director",
+                  "// WHEN envío GET /auth/yo con Authorization: Bearer {{token}}",
+                  "// THEN la API me identifica por el token",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND roles[0] es 'DIRECTOR'\", () => pm.expect(lodash.get(pm.response.json(), \"roles[0]\")).to.eql(\"DIRECTOR\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": "**Dado** tengo un token de director\n\n**Cuando** envío GET /auth/yo con Authorization: Bearer {{token}}\n\n**Entonces** la API me identifica por el token"
+          }
+        },
+        {
+          "name": "Escenario: token alterado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el token fue modificado",
+                  "pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + pm.collectionVariables.get(\"token\") + \"x\"});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el token fue modificado",
+                  "// WHEN envío GET /auth/yo con un token inválido",
+                  "// THEN responde 401",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"Token inválido\\\"\", () => pm.expect(pm.response.json().error).to.include(\"Token inválido\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": "**Dado** el token fue modificado\n\n**Cuando** envío GET /auth/yo con un token inválido\n\n**Entonces** responde 401"
+          }
+        }
+      ]
+    },
+    {
       "name": "Feature: Gestión de usuarios",
       "description": "GET/POST /usuarios, PATCH estado, PUT roles",
       "item": [

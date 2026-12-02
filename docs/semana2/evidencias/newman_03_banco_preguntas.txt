@@ -4,44 +4,44 @@ Sistema Académico - Banco de Preguntas
 
 □ Feature: Revisión de preguntas (coordinador)
 └ Dado: sesión iniciada como coordinador
-  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 466B, 211ms]
+  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 466B, 219ms]
   √  THEN el código de respuesta es 200
   √  AND usuario.usuario es 'coordinador'
   √  AND responde en menos de 5 s
 
 └ Escenario: filtrar preguntas en revisión
-  GET http://127.0.0.1:5050/api/v1/preguntas?estado=REVISION [200 OK, 920B, 10ms]
+  GET http://127.0.0.1:5050/api/v1/preguntas?estado=REVISION [200 OK, 920B, 7ms]
   √  THEN el código de respuesta es 200
   √  AND la respuesta incluye preguntas
   √  AND responde en menos de 5 s
 
 └ Escenario: devolver pregunta sin observación
-  POST http://127.0.0.1:5050/api/v1/preguntas/2/revision [400 BAD REQUEST, 269B, 7ms]
+  POST http://127.0.0.1:5050/api/v1/preguntas/2/revision [400 BAD REQUEST, 269B, 4ms]
   √  THEN el código de respuesta es 400
   √  AND el mensaje de error contiene "observación"
   √  AND responde en menos de 5 s
 
 └ Escenario: aprobar pregunta
-  POST http://127.0.0.1:5050/api/v1/preguntas/1/revision [200 OK, 208B, 6ms]
+  POST http://127.0.0.1:5050/api/v1/preguntas/1/revision [200 OK, 208B, 4ms]
   √  THEN el código de respuesta es 200
   √  AND accion es 'aprobar'
   √  AND responde en menos de 5 s
 
 □ Feature: Autoría (docente)
 └ Dado: sesión iniciada como docente
-  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 444B, 181ms]
+  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 444B, 207ms]
   √  THEN el código de respuesta es 200
   √  AND usuario.usuario es 'docente'
   √  AND responde en menos de 5 s
 
 └ Escenario: el docente consulta sus preguntas
-  GET http://127.0.0.1:5050/api/v1/docente/preguntas [200 OK, 779B, 5ms]
+  GET http://127.0.0.1:5050/api/v1/docente/preguntas [200 OK, 779B, 7ms]
   √  THEN el código de respuesta es 200
   √  AND la respuesta tiene al menos 1 elementos
   √  AND responde en menos de 5 s
 
 └ Escenario: el docente no puede revisar preguntas
-  GET http://127.0.0.1:5050/api/v1/preguntas [403 FORBIDDEN, 249B, 4ms]
+  GET http://127.0.0.1:5050/api/v1/preguntas [403 FORBIDDEN, 249B, 6ms]
   √  THEN el código de respuesta es 403
   √  AND responde en menos de 5 s
 
@@ -58,9 +58,9 @@ Sistema Académico - Banco de Preguntas
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              assertions │                20 │                0 │
 ├─────────────────────────┴───────────────────┴──────────────────┤
-│ total run duration: 1006ms                                     │
+│ total run duration: 1001ms                                     │
 ├────────────────────────────────────────────────────────────────┤
 │ total data received: 1.68kB (approx)                           │
 ├────────────────────────────────────────────────────────────────┤
-│ average response time: 60ms [min: 4ms, max: 211ms, s.d.: 86ms] │
+│ average response time: 64ms [min: 4ms, max: 219ms, s.d.: 93ms] │
 └────────────────────────────────────────────────────────────────┘

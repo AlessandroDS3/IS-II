@@ -4,38 +4,38 @@ Sistema Académico - Diseño de Evaluaciones
 
 □ Feature: Simulacros
 └ Dado: sesión iniciada como coordinador
-  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 466B, 225ms]
+  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 466B, 184ms]
   √  THEN el código de respuesta es 200
   √  AND usuario.usuario es 'coordinador'
   √  AND responde en menos de 5 s
 
 └ Escenario: listar simulacros con ciclo y áreas
-  GET http://127.0.0.1:5050/api/v1/simulacros [200 OK, 897B, 9ms]
+  GET http://127.0.0.1:5050/api/v1/simulacros [200 OK, 897B, 7ms]
   √  THEN el código de respuesta es 200
   √  AND la respuesta incluye simulacros[0].ciclo
   √  AND la respuesta incluye examenes[0].area
   √  AND responde en menos de 5 s
 
 └ Escenario: crear simulacro con áreas repetidas
-  POST http://127.0.0.1:5050/api/v1/simulacros [400 BAD REQUEST, 263B, 6ms]
+  POST http://127.0.0.1:5050/api/v1/simulacros [400 BAD REQUEST, 263B, 8ms]
   √  THEN el código de respuesta es 400
   √  AND el mensaje de error contiene "áreas"
   √  AND responde en menos de 5 s
 
 └ Escenario: crear simulacro con éxito
-  POST http://127.0.0.1:5050/api/v1/simulacros [201 CREATED, 251B, 7ms]
+  POST http://127.0.0.1:5050/api/v1/simulacros [201 CREATED, 251B, 5ms]
   √  THEN el código de respuesta es 201
   √  AND responde en menos de 5 s
 
 □ Feature: Espacio del examen
 └ Escenario: siguiente etapa del examen
-  GET http://127.0.0.1:5050/api/v1/examenes/10/resumen [200 OK, 691B, 9ms]
+  GET http://127.0.0.1:5050/api/v1/examenes/10/resumen [200 OK, 691B, 6ms]
   √  THEN el código de respuesta es 200
   √  AND la respuesta incluye siguiente_etapa.etapa
   √  AND responde en menos de 5 s
 
 └ Escenario: clave con letra inválida
-  POST http://127.0.0.1:5050/api/v1/versiones/100/clave [400 BAD REQUEST, 253B, 8ms]
+  POST http://127.0.0.1:5050/api/v1/versiones/100/clave [400 BAD REQUEST, 253B, 5ms]
   √  THEN el código de respuesta es 400
   √  AND el mensaje de error contiene "entre A y E"
   √  AND responde en menos de 5 s
@@ -53,9 +53,9 @@ Sistema Académico - Diseño de Evaluaciones
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              assertions │                18 │                0 │
 ├─────────────────────────┴───────────────────┴──────────────────┤
-│ total run duration: 772ms                                      │
+│ total run duration: 721ms                                      │
 ├────────────────────────────────────────────────────────────────┤
 │ total data received: 1.52kB (approx)                           │
 ├────────────────────────────────────────────────────────────────┤
-│ average response time: 44ms [min: 6ms, max: 225ms, s.d.: 80ms] │
+│ average response time: 35ms [min: 5ms, max: 184ms, s.d.: 66ms] │
 └────────────────────────────────────────────────────────────────┘
