@@ -19,10 +19,14 @@ dependencies = [
 packages = [
     { include = "app.py", from = "Sistema_Academico" },
     { include = "run.py", from = "Sistema_Academico" },
-    { include = "aplicacion", from = "Sistema_Academico" },
-    { include = "dominio", from = "Sistema_Academico" },
-    { include = "infraestructura", from = "Sistema_Academico" },
-    { include = "presentacion", from = "Sistema_Academico" },
+    { include = "rutas.py", from = "Sistema_Academico" },
+    { include = "compartido", from = "Sistema_Academico" },
+    { include = "identidad_acceso", from = "Sistema_Academico" },
+    { include = "organizacion_academica", from = "Sistema_Academico" },
+    { include = "banco_preguntas", from = "Sistema_Academico" },
+    { include = "diseno_evaluaciones", from = "Sistema_Academico" },
+    { include = "evaluacion", from = "Sistema_Academico" },
+    { include = "publicacion_ranking", from = "Sistema_Academico" },
 ]
 exclude = ["**/__pycache__/**", "**/*.pyc", "**/*.local", "**/.env", "**/.env.*", "Sistema_Academico/datos_privados/**"]
 

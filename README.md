@@ -1,7 +1,23 @@
 # Sistema académico
 
-Aplicación Flask con MySQL organizada por capas (presentación, aplicación, dominio e infraestructura).
-El programa está en la carpeta `Sistema_Academico`.
+Aplicación Flask con MySQL organizada como **monolito modular**: un paquete por contexto delimitado (DDD), cada
+uno con sus capas internas (`dominio`, `aplicacion`, `infraestructura`, `presentacion`). El programa está en la carpeta
+`Sistema_Academico`.
+
+## Estructura
+
+| Paquete | Contenido |
+|---|---|
+| `identidad_acceso/` | Cuentas, roles, inicio de sesión y protección de rutas |
+| `organizacion_academica/` | Estudiantes, docentes, áreas, ciclos, grupos y materias |
+| `banco_preguntas/` | Redacción, versiones y revisión de preguntas |
+| `diseno_evaluaciones/` | Simulacros, exámenes, configuración, claves y catálogo de exámenes |
+| `evaluacion/` | Carga de cartillas, lectura OMR, revisión de lecturas y cálculo de resultados |
+| `publicacion_ranking/` | Publicación de resultados, ranking, reportes y resultados del estudiante |
+| `compartido/` | Kernel compartido (`Letra`), base de repositorios SQL, utilidades web, plantillas y migraciones |
+| `app.py`, `rutas.py` | Raíz de composición: crea los servicios y registra las rutas de cada módulo |
+
+Un módulo solo usa otro a través de su `api.py`. Estas reglas se verifican en `tests/test_arquitectura_modular.py`.
 
 ## Ejecutar
 
@@ -46,5 +62,5 @@ Las imágenes de cartillas y preguntas se guardan en `Sistema_Academico/datos_pr
 
 ## Base de datos
 
-El orden de los scripts de actualización está en `Sistema_Academico/infraestructura/persistencia/MIGRACIONES.md`.
-El motor de lectura de cartillas está documentado en `Sistema_Academico/infraestructura/vision/addison_omr/SECUENCIA.md`.
+El orden de los scripts de actualización está en `Sistema_Academico/compartido/persistencia/migraciones/MIGRACIONES.md`.
+El motor de lectura de cartillas está documentado en `Sistema_Academico/evaluacion/infraestructura/vision/addison_omr/SECUENCIA.md`.

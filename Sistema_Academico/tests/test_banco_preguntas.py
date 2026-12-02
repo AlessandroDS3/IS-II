@@ -2,11 +2,11 @@
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from aplicacion.servicios.autoria_preguntas_app_service import AutoriaPreguntasAppService
-from aplicacion.servicios.pregunta_app_service import PreguntaAppService
-from dominio.banco_preguntas.contenido_docente import ContenidoPregunta, validar_contenido
-from dominio.banco_preguntas.estado_pregunta import EstadoPregunta
-from dominio.banco_preguntas.pregunta import Pregunta
+from banco_preguntas.aplicacion.autoria_preguntas_app_service import AutoriaPreguntasAppService
+from banco_preguntas.aplicacion.pregunta_app_service import PreguntaAppService
+from banco_preguntas.dominio.contenido_docente import ContenidoPregunta, validar_contenido
+from banco_preguntas.dominio.estado_pregunta import EstadoPregunta
+from banco_preguntas.dominio.pregunta import Pregunta
 from tests.conftest import RepositorioFalso
 
 CONTENIDO = {'enunciado': '¿2+2?', 'respuesta': 'B'}

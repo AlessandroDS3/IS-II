@@ -4,10 +4,10 @@ from decimal import Decimal
 
 import pytest
 
-from aplicacion.servicios.publicacion_examen_app_service import PublicacionExamenAppService
-from dominio.publicacion_ranking.clasificador_ranking import ClasificadorRanking
-from dominio.publicacion_ranking.entrada_publicada import EntradaPublicada
-from dominio.publicacion_ranking.publicacion_examen import PublicacionExamen
+from publicacion_ranking.aplicacion.publicacion_examen_app_service import PublicacionExamenAppService
+from publicacion_ranking.dominio.clasificador_ranking import ClasificadorRanking
+from publicacion_ranking.dominio.entrada_publicada import EntradaPublicada
+from publicacion_ranking.dominio.publicacion_examen import PublicacionExamen
 from tests.conftest import RepositorioFalso
 
 

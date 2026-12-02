@@ -8,41 +8,43 @@ from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import create_engine
 
-from aplicacion.servicios.autoria_preguntas_app_service import AutoriaPreguntasAppService
-from aplicacion.servicios.calculo_resultado_app_service import CalculoResultadoAppService
-from aplicacion.servicios.cuenta_usuario_app_service import CuentaUsuarioAppService
-from aplicacion.servicios.diseno_examen_app_service import DisenoExamenAppService
-from aplicacion.servicios.estudiante_app_service import EstudianteAppService
-from aplicacion.servicios.gestion_usuarios_app_service import GestionUsuariosAppService
-from aplicacion.servicios.importacion_cartillas_app_service import ImportacionCartillasAppService
-from aplicacion.servicios.organizacion_app_service import OrganizacionAppService
-from aplicacion.servicios.panel_pendientes_app_service import PanelPendientesAppService
-from aplicacion.servicios.pregunta_app_service import PreguntaAppService
-from aplicacion.servicios.publicacion_examen_app_service import PublicacionExamenAppService
-from aplicacion.servicios.resultados_estudiante_app_service import ResultadosEstudianteAppService
-from aplicacion.servicios.revision_lecturas_app_service import RevisionLecturasAppService
-from aplicacion.servicios.simulacro_app_service import SimulacroAppService
-from infraestructura.archivos.imagenes_preguntas import ImagenesPreguntas
-from infraestructura.archivos.preparador_cartillas import PreparadorCartillas
-from infraestructura.persistencia.repositories.calculo_resultados_repositorio import CalculoResultadosRepositorio
-from infraestructura.persistencia.repositories.cargas_omr_repositorio import CargasOMRRepositorio
-from infraestructura.persistencia.repositories.cuenta_usuario_orm_repositorio import CuentaUsuarioORMRepositorio
-from infraestructura.persistencia.repositories.diseno_examen_repositorio import DisenoExamenRepositorio
-from infraestructura.persistencia.repositories.estudiante_orm_repositorio import EstudianteORMRepositorio
-from infraestructura.persistencia.repositories.examen_orm_repositorio import ExamenORMRepositorio
-from infraestructura.persistencia.repositories.gestion_usuarios_repositorio import GestionUsuariosRepositorio
-from infraestructura.persistencia.repositories.organizacion_repositorio import OrganizacionRepositorio
-from infraestructura.persistencia.repositories.panel_pendientes_repositorio import PanelPendientesRepositorio
-from infraestructura.persistencia.repositories.pregunta_orm_repositorio import PreguntaORMRepositorio
-from infraestructura.persistencia.repositories.preguntas_docente_repositorio import PreguntasDocenteRepositorio
-from infraestructura.persistencia.repositories.publicacion_examen_orm_repositorio import PublicacionExamenORMRepositorio
-from infraestructura.persistencia.repositories.resultados_estudiante_repositorio import ResultadosEstudianteRepositorio
-from infraestructura.persistencia.repositories.revision_lecturas_repositorio import RevisionLecturasRepositorio
-from infraestructura.persistencia.repositories.simulacro_orm_repositorio import SimulacroORMRepositorio
-from infraestructura.seguridad.protector_credenciales_werkzeug import ProtectorCredencialesWerkzeug
-from infraestructura.vision.lector_burbujas_opencv import LectorBurbujasOpenCV
-from presentacion.controllers.rutas_web import registrar_rutas
-from presentacion.controllers.servicios_web import ServiciosWeb
+# Raíz de composición: único lugar que conoce las clases internas de todos los módulos.
+from banco_preguntas.aplicacion.autoria_preguntas_app_service import AutoriaPreguntasAppService
+from banco_preguntas.aplicacion.pregunta_app_service import PreguntaAppService
+from banco_preguntas.infraestructura.imagenes_preguntas import ImagenesPreguntas
+from banco_preguntas.infraestructura.pregunta_orm_repositorio import PreguntaORMRepositorio
+from banco_preguntas.infraestructura.preguntas_docente_repositorio import PreguntasDocenteRepositorio
+from compartido.web.servicios_web import ServiciosWeb
+from diseno_evaluaciones.aplicacion.diseno_examen_app_service import DisenoExamenAppService
+from diseno_evaluaciones.aplicacion.simulacro_app_service import SimulacroAppService
+from diseno_evaluaciones.infraestructura.catalogo_examenes_repositorio import CatalogoExamenesRepositorio
+from diseno_evaluaciones.infraestructura.diseno_examen_repositorio import DisenoExamenRepositorio
+from diseno_evaluaciones.infraestructura.examen_orm_repositorio import ExamenORMRepositorio
+from diseno_evaluaciones.infraestructura.simulacro_orm_repositorio import SimulacroORMRepositorio
+from evaluacion.aplicacion.calculo_resultado_app_service import CalculoResultadoAppService
+from evaluacion.aplicacion.importacion_cartillas_app_service import ImportacionCartillasAppService
+from evaluacion.aplicacion.panel_pendientes_app_service import PanelPendientesAppService
+from evaluacion.aplicacion.revision_lecturas_app_service import RevisionLecturasAppService
+from evaluacion.infraestructura.calculo_resultados_repositorio import CalculoResultadosRepositorio
+from evaluacion.infraestructura.cargas_omr_repositorio import CargasOMRRepositorio
+from evaluacion.infraestructura.panel_pendientes_repositorio import PanelPendientesRepositorio
+from evaluacion.infraestructura.preparador_cartillas import PreparadorCartillas
+from evaluacion.infraestructura.revision_lecturas_repositorio import RevisionLecturasRepositorio
+from evaluacion.infraestructura.vision.lector_burbujas_opencv import LectorBurbujasOpenCV
+from identidad_acceso.aplicacion.cuenta_usuario_app_service import CuentaUsuarioAppService
+from identidad_acceso.aplicacion.gestion_usuarios_app_service import GestionUsuariosAppService
+from identidad_acceso.infraestructura.cuenta_usuario_orm_repositorio import CuentaUsuarioORMRepositorio
+from identidad_acceso.infraestructura.gestion_usuarios_repositorio import GestionUsuariosRepositorio
+from identidad_acceso.infraestructura.protector_credenciales_werkzeug import ProtectorCredencialesWerkzeug
+from organizacion_academica.aplicacion.estudiante_app_service import EstudianteAppService
+from organizacion_academica.aplicacion.organizacion_app_service import OrganizacionAppService
+from organizacion_academica.infraestructura.estudiante_orm_repositorio import EstudianteORMRepositorio
+from organizacion_academica.infraestructura.organizacion_repositorio import OrganizacionRepositorio
+from publicacion_ranking.aplicacion.publicacion_examen_app_service import PublicacionExamenAppService
+from publicacion_ranking.aplicacion.resultados_estudiante_app_service import ResultadosEstudianteAppService
+from publicacion_ranking.infraestructura.publicacion_examen_orm_repositorio import PublicacionExamenORMRepositorio
+from publicacion_ranking.infraestructura.resultados_estudiante_repositorio import ResultadosEstudianteRepositorio
+from rutas import registrar_rutas
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +68,7 @@ def _cookie_segura():
 
 def construir_servicios(motor, protector):
     """Crea los servicios de aplicación conectados a sus repositorios."""
+    catalogo_examenes = CatalogoExamenesRepositorio(motor)  # interfaz pública de Diseño de evaluaciones
     return ServiciosWeb(
         acceso=CuentaUsuarioAppService(CuentaUsuarioORMRepositorio(motor), protector),
         usuarios=GestionUsuariosAppService(GestionUsuariosRepositorio(motor), protector),
@@ -78,17 +81,17 @@ def construir_servicios(motor, protector):
         autoria=AutoriaPreguntasAppService(PreguntasDocenteRepositorio(motor)),
         imagenes_preguntas=ImagenesPreguntas(DATOS_PRIVADOS / 'preguntas'),
         cartillas=ImportacionCartillasAppService(CargasOMRRepositorio(motor), PreparadorCartillas(DATOS_PRIVADOS / 'cartillas'),
-                                                 LectorBurbujasOpenCV()),
-        revision_lecturas=RevisionLecturasAppService(RevisionLecturasRepositorio(motor)),
+                                                 LectorBurbujasOpenCV(), catalogo_examenes),
+        revision_lecturas=RevisionLecturasAppService(RevisionLecturasRepositorio(motor), catalogo_examenes),
         calculo=CalculoResultadoAppService(CalculoResultadosRepositorio(motor)),
-        publicacion=PublicacionExamenAppService(PublicacionExamenORMRepositorio(motor)),
+        publicacion=PublicacionExamenAppService(PublicacionExamenORMRepositorio(motor), catalogo_examenes),
         resultados_estudiante=ResultadosEstudianteAppService(ResultadosEstudianteRepositorio(motor)),
     )
 
 
 def crear_app(servicio_prueba=None, database_url=None):
     """Crea la aplicación. database_url tiene prioridad sobre la variable SISTEMA_DATABASE_URL."""
-    app = Flask(__name__, template_folder='presentacion/vistas', static_folder='presentacion/vistas/recursos', static_url_path='/recursos')
+    app = Flask(__name__, template_folder='compartido/web/vistas', static_folder='compartido/web/vistas/recursos', static_url_path='/recursos')
     app.secret_key = _clave_secreta()
     CSRFProtect(app)
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=_cookie_segura(),

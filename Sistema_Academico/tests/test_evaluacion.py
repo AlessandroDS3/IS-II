@@ -3,15 +3,15 @@ from decimal import Decimal
 
 import pytest
 
-from aplicacion.servicios.importacion_cartillas_app_service import ImportacionCartillasAppService
-from aplicacion.servicios.revision_lecturas_app_service import RevisionLecturasAppService
-from dominio.evaluacion.calculo_resultado import CalculoResultado
-from dominio.evaluacion.calificador_resultados import calificar
-from dominio.evaluacion.estado_calculo import EstadoCalculo
-from dominio.evaluacion.estado_entrada import EstadoEntrada
-from dominio.evaluacion.identificacion_cartilla import identificar_cartilla
-from dominio.evaluacion.importacion_cartillas import ImportacionCartillas
-from dominio.evaluacion.participacion import Participacion
+from evaluacion.aplicacion.importacion_cartillas_app_service import ImportacionCartillasAppService
+from evaluacion.aplicacion.revision_lecturas_app_service import RevisionLecturasAppService
+from evaluacion.dominio.calculo_resultado import CalculoResultado
+from evaluacion.dominio.calificador_resultados import calificar
+from evaluacion.dominio.estado_calculo import EstadoCalculo
+from evaluacion.dominio.estado_entrada import EstadoEntrada
+from evaluacion.dominio.identificacion_cartilla import identificar_cartilla
+from evaluacion.dominio.importacion_cartillas import ImportacionCartillas
+from evaluacion.dominio.participacion import Participacion
 from tests.conftest import RepositorioFalso
 
 

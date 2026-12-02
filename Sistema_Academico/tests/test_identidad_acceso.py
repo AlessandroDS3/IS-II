@@ -1,12 +1,12 @@
 """Pruebas de identidad y acceso (Claudia)."""
 import pytest
 
-from aplicacion.servicios.gestion_usuarios_app_service import GestionUsuariosAppService
+from identidad_acceso.aplicacion.gestion_usuarios_app_service import GestionUsuariosAppService
 from app import crear_app
-from dominio.identidad_acceso.autorizacion import Autorizacion
-from dominio.identidad_acceso.cuenta_usuario import CuentaUsuario
-from dominio.identidad_acceso.limitador_intentos import LimitadorIntentos
-from dominio.identidad_acceso.politica_contrasena import validar_contrasena
+from identidad_acceso.dominio.autorizacion import Autorizacion
+from identidad_acceso.dominio.cuenta_usuario import CuentaUsuario
+from identidad_acceso.dominio.limitador_intentos import LimitadorIntentos
+from identidad_acceso.dominio.politica_contrasena import validar_contrasena
 from tests.conftest import RepositorioFalso
 
 

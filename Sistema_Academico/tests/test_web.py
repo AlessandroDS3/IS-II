@@ -2,7 +2,7 @@
 import pytest
 
 from app import crear_app
-from presentacion.controllers.exportacion import celda_segura
+from publicacion_ranking.presentacion.exportacion import celda_segura
 
 
 class AccesoValido:
