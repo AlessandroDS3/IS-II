@@ -69,7 +69,7 @@ def test_autoria_construye_un_comando_contenido():
     datos = MultiDict({'accion': 'enviar', 'enunciado': 'E', 'respuesta': 'A', 'alternativa_A': 'a', 'alternativa_B': 'b',
                        'materia': '1', 'tema': '2', 'examen': '3'})
     datos.setlist('areas', ['2', '2'])
-    assert AutoriaPreguntasAppService(repo).guardar(9, datos, {}) == 7
+    assert AutoriaPreguntasAppService(repo, RepositorioFalso(), RepositorioFalso()).guardar(9, datos, {}) == 7
     _, (usuario, contenido), _ = repo.llamadas[0]
     assert usuario == 9
     assert isinstance(contenido, ContenidoPregunta)

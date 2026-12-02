@@ -7,6 +7,7 @@ from modulos.identidad_acceso.dominio.autorizacion import Autorizacion
 from modulos.identidad_acceso.dominio.cuenta_usuario import CuentaUsuario
 from modulos.identidad_acceso.dominio.limitador_intentos import LimitadorIntentos
 from modulos.identidad_acceso.dominio.politica_contrasena import validar_contrasena
+from compartido.aplicacion.eventos import BusEventos
 from tests.conftest import RepositorioFalso
 
 
@@ -43,7 +44,7 @@ def test_politica_de_contrasena():
 
 def test_crear_cuenta_valida_politica_y_roles():
     repo = RepositorioFalso()
-    servicio = GestionUsuariosAppService(repo, Protector())
+    servicio = GestionUsuariosAppService(repo, Protector(), RepositorioFalso(cuenta_vinculada_a_estudiante=False), BusEventos())
     base = {'username': 'u', 'nombres': 'N', 'apellidos': 'A', 'roles': ['DOCENTE']}
     with pytest.raises(ValueError, match='8 caracteres'):
         servicio.crear(dict(base, contrasena='corta1'), False)

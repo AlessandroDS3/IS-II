@@ -1,0 +1,373 @@
+{
+  "info": {
+    "name": "Sistema Académico - Diseño de Evaluaciones",
+    "description": "Módulo diseno_evaluaciones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Simulacros",
+      "description": "GET/POST /simulacros, POST /examenes",
+      "item": [
+        {
+          "name": "Dado: sesión iniciada como coordinador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa",
+                  "// WHEN envío POST /auth/sesion con usuario y contraseña",
+                  "// THEN se crea la sesión (cookie HttpOnly)",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND usuario.usuario es 'coordinador'\", () => pm.expect(lodash.get(pm.response.json(), \"usuario.usuario\")).to.eql(\"coordinador\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sesion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "**Dado** la cuenta \"coordinador\" está activa\n\n**Cuando** envío POST /auth/sesion con usuario y contraseña\n\n**Entonces** se crea la sesión (cookie HttpOnly)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"coordinador\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: listar simulacros con ciclo y áreas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN existe un simulacro"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN existe un simulacro",
+                  "// WHEN envío GET /simulacros",
+                  "// THEN recibo simulacros, exámenes, ciclos y áreas",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta incluye simulacros[0].ciclo\", () => pm.expect(lodash.get(pm.response.json(), \"simulacros[0].ciclo\")).to.not.be.undefined);",
+                  "pm.test(\"AND la respuesta incluye examenes[0].area\", () => pm.expect(lodash.get(pm.response.json(), \"examenes[0].area\")).to.not.be.undefined);",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simulacros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacros"
+              ]
+            },
+            "description": "**Dado** existe un simulacro\n\n**Cuando** envío GET /simulacros\n\n**Entonces** recibo simulacros, exámenes, ciclos y áreas"
+          }
+        },
+        {
+          "name": "Escenario: crear simulacro con áreas repetidas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN elijo la misma área dos veces"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN elijo la misma área dos veces",
+                  "// WHEN envío POST /simulacros",
+                  "// THEN responde 400",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"áreas\\\"\", () => pm.expect(pm.response.json().error).to.include(\"áreas\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simulacros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacros"
+              ]
+            },
+            "description": "**Dado** elijo la misma área dos veces\n\n**Cuando** envío POST /simulacros\n\n**Entonces** responde 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Simulacro repetido\",\n  \"fecha\": \"2027-01-15\",\n  \"ciclo\": 1,\n  \"areas\": [\n    1,\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: crear simulacro con éxito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos válidos"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN datos válidos",
+                  "// WHEN envío POST /simulacros",
+                  "// THEN responde 201",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simulacros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simulacros"
+              ]
+            },
+            "description": "**Dado** datos válidos\n\n**Cuando** envío POST /simulacros\n\n**Entonces** responde 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Simulacro de enero\",\n  \"fecha\": \"2027-01-15\",\n  \"ciclo\": 1,\n  \"areas\": [\n    1,\n    2\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Espacio del examen",
+      "description": "GET /examenes/{id}/resumen, POST /versiones/{id}/clave",
+      "item": [
+        {
+          "name": "Escenario: siguiente etapa del examen",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el examen 10 existe"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el examen 10 existe",
+                  "// WHEN consulto su resumen",
+                  "// THEN recibo la siguiente etapa sugerida",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta incluye siguiente_etapa.etapa\", () => pm.expect(lodash.get(pm.response.json(), \"siguiente_etapa.etapa\")).to.not.be.undefined);",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/examenes/10/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "examenes",
+                "10",
+                "resumen"
+              ]
+            },
+            "description": "**Dado** el examen 10 existe\n\n**Cuando** consulto su resumen\n\n**Entonces** recibo la siguiente etapa sugerida"
+          }
+        },
+        {
+          "name": "Escenario: clave con letra inválida",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la versión 100 existe"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la versión 100 existe",
+                  "// WHEN envío una clave con la letra Z",
+                  "// THEN responde 400",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"entre A y E\\\"\", () => pm.expect(pm.response.json().error).to.include(\"entre A y E\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/versiones/100/clave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "versiones",
+                "100",
+                "clave"
+              ]
+            },
+            "description": "**Dado** la versión 100 existe\n\n**Cuando** envío una clave con la letra Z\n\n**Entonces** responde 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuestas\": {\n    \"1\": \"A\",\n    \"2\": \"Z\"\n  },\n  \"motivo\": \"Corrección\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "contrasena",
+      "value": "Demo-2026",
+      "type": "secret"
+    }
+  ]
+}

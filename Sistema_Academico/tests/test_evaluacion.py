@@ -100,7 +100,7 @@ def test_calculo_solo_se_revisa_una_vez():
 
 def test_corregir_valida_resolucion_y_marca():
     repo = RepositorioFalso()
-    servicio = RevisionLecturasAppService(repo)
+    servicio = RevisionLecturasAppService(repo, RepositorioFalso())
     with pytest.raises(ValueError, match='resolución'):
         servicio.corregir(1, 'X', 'A', 'm', 1)
     with pytest.raises(ValueError, match='A a E'):
@@ -129,7 +129,7 @@ class PreparadorFalso:
 def test_archivo_ilegible_se_registra_en_error_sin_volver_a_guardarse():
     repo = RepositorioFalso(crear=3)
     preparador = PreparadorFalso()
-    servicio = ImportacionCartillasAppService(repo, preparador, lector=None)
+    servicio = ImportacionCartillasAppService(repo, preparador, lector=None, catalogo_examenes=RepositorioFalso())
     assert servicio.importar_lote(1, [('x.txt', b'hola')], 9) == 1
     assert len(preparador.guardados) == 1
     crear = next(llamada for llamada in repo.llamadas if llamada[0] == 'crear')

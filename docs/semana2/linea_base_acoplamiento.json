@@ -1,0 +1,19 @@
+{
+  "banco_preguntas->diseno_evaluaciones": 10,
+  "banco_preguntas->evaluacion": 1,
+  "banco_preguntas->identidad_acceso": 1,
+  "banco_preguntas->organizacion_academica": 25,
+  "banco_preguntas->publicacion_ranking": 1,
+  "diseno_evaluaciones->banco_preguntas": 8,
+  "diseno_evaluaciones->evaluacion": 10,
+  "diseno_evaluaciones->organizacion_academica": 12,
+  "diseno_evaluaciones->publicacion_ranking": 1,
+  "evaluacion->banco_preguntas": 2,
+  "evaluacion->diseno_evaluaciones": 20,
+  "evaluacion->identidad_acceso": 2,
+  "evaluacion->organizacion_academica": 5,
+  "organizacion_academica->identidad_acceso": 10,
+  "publicacion_ranking->diseno_evaluaciones": 6,
+  "publicacion_ranking->evaluacion": 2,
+  "publicacion_ranking->organizacion_academica": 7
+}

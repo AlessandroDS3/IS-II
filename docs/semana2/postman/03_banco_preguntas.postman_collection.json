@@ -1,0 +1,428 @@
+{
+  "info": {
+    "name": "Sistema Académico - Banco de Preguntas",
+    "description": "Módulo banco_preguntas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Revisión de preguntas (coordinador)",
+      "description": "GET /preguntas, POST /preguntas/{id}/revision",
+      "item": [
+        {
+          "name": "Dado: sesión iniciada como coordinador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa",
+                  "// WHEN envío POST /auth/sesion con usuario y contraseña",
+                  "// THEN se crea la sesión (cookie HttpOnly)",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND usuario.usuario es 'coordinador'\", () => pm.expect(lodash.get(pm.response.json(), \"usuario.usuario\")).to.eql(\"coordinador\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sesion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "**Dado** la cuenta \"coordinador\" está activa\n\n**Cuando** envío POST /auth/sesion con usuario y contraseña\n\n**Entonces** se crea la sesión (cookie HttpOnly)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"coordinador\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: filtrar preguntas en revisión",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay preguntas enviadas por docentes"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay preguntas enviadas por docentes",
+                  "// WHEN filtro por estado REVISION",
+                  "// THEN recibo solo esas preguntas",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta incluye preguntas\", () => pm.expect(lodash.get(pm.response.json(), \"preguntas\")).to.not.be.undefined);",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/preguntas?estado=REVISION",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "preguntas"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "REVISION"
+                }
+              ]
+            },
+            "description": "**Dado** hay preguntas enviadas por docentes\n\n**Cuando** filtro por estado REVISION\n\n**Entonces** recibo solo esas preguntas"
+          }
+        },
+        {
+          "name": "Escenario: devolver pregunta sin observación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la pregunta 2 está en revisión"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la pregunta 2 está en revisión",
+                  "// WHEN la devuelvo sin observación",
+                  "// THEN responde 400",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"observación\\\"\", () => pm.expect(pm.response.json().error).to.include(\"observación\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/preguntas/2/revision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "preguntas",
+                "2",
+                "revision"
+              ]
+            },
+            "description": "**Dado** la pregunta 2 está en revisión\n\n**Cuando** la devuelvo sin observación\n\n**Entonces** responde 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 21,\n  \"accion\": \"devolver\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: aprobar pregunta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la pregunta 1 (versión 11) está en revisión"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la pregunta 1 (versión 11) está en revisión",
+                  "// WHEN la apruebo",
+                  "// THEN queda aprobada",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND accion es 'aprobar'\", () => pm.expect(lodash.get(pm.response.json(), \"accion\")).to.eql(\"aprobar\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/preguntas/1/revision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "preguntas",
+                "1",
+                "revision"
+              ]
+            },
+            "description": "**Dado** la pregunta 1 (versión 11) está en revisión\n\n**Cuando** la apruebo\n\n**Entonces** queda aprobada",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 11,\n  \"accion\": \"aprobar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Autoría (docente)",
+      "description": "GET /docente/preguntas",
+      "item": [
+        {
+          "name": "Dado: sesión iniciada como docente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"docente\" está activa"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"docente\" está activa",
+                  "// WHEN envío POST /auth/sesion con usuario y contraseña",
+                  "// THEN se crea la sesión (cookie HttpOnly)",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND usuario.usuario es 'docente'\", () => pm.expect(lodash.get(pm.response.json(), \"usuario.usuario\")).to.eql(\"docente\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sesion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "**Dado** la cuenta \"docente\" está activa\n\n**Cuando** envío POST /auth/sesion con usuario y contraseña\n\n**Entonces** se crea la sesión (cookie HttpOnly)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"docente\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: el docente consulta sus preguntas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy el autor de preguntas"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy el autor de preguntas",
+                  "// WHEN envío GET /docente/preguntas",
+                  "// THEN recibo solo mis preguntas",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta tiene al menos 1 elementos\", () => pm.expect(pm.response.json().length).to.be.at.least(1));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/docente/preguntas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "docente",
+                "preguntas"
+              ]
+            },
+            "description": "**Dado** soy el autor de preguntas\n\n**Cuando** envío GET /docente/preguntas\n\n**Entonces** recibo solo mis preguntas"
+          }
+        },
+        {
+          "name": "Escenario: el docente no puede revisar preguntas",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy docente"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy docente",
+                  "// WHEN consulto el banco del coordinador",
+                  "// THEN responde 403",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/preguntas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "preguntas"
+              ]
+            },
+            "description": "**Dado** soy docente\n\n**Cuando** consulto el banco del coordinador\n\n**Entonces** responde 403"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "contrasena",
+      "value": "Demo-2026",
+      "type": "secret"
+    }
+  ]
+}

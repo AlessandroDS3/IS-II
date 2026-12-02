@@ -23,12 +23,7 @@ class PreguntasDocenteRepositorio:
                 JOIN ejes_tematicos e ON e.id_eje=m.id_eje WHERE d.id_usuario=:usuario AND dm.estado='ACTIVO' AND m.estado='ACTIVO' ORDER BY m.nombre"""), {'usuario': usuario}).mappings().all()
             temas = c.execute(text("""SELECT t.id_tema,t.nombre,t.id_materia FROM temas t JOIN docente_materias dm ON dm.id_materia=t.id_materia
                 JOIN docentes d ON d.id_docente=dm.id_docente WHERE d.id_usuario=:usuario AND dm.estado='ACTIVO' ORDER BY t.nombre"""), {'usuario': usuario}).mappings().all()
-            areas = c.execute(text("SELECT id_area,nombre FROM areas WHERE estado='ACTIVO' ORDER BY nombre")).mappings().all()
-            return materias, temas, areas
-
-    def examenes(self):
-        with self.motor.connect() as c:
-            return c.execute(text("SELECT e.id_examen,e.nombre,e.fecha_programada,e.estado,e.admite_preguntas,e.id_area,a.nombre area,s.id_simulacro,s.nombre simulacro,s.estado estado_simulacro FROM examenes e JOIN areas a ON a.id_area=e.id_area JOIN simulacros s ON s.id_simulacro=e.id_simulacro ORDER BY e.fecha_programada DESC,e.id_examen DESC")).mappings().all()
+            return materias, temas
 
     def preguntas(self, usuario, estado, materia, examen=0):
         with self.motor.connect() as c:

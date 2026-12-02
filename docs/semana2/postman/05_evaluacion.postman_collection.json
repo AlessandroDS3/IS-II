@@ -1,0 +1,629 @@
+{
+  "info": {
+    "name": "Sistema Académico - Evaluación",
+    "description": "Módulo evaluacion: lecturas, validación y cálculo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Lecturas y validación de cartillas",
+      "description": "GET lecturas, POST correccion, POST validacion",
+      "item": [
+        {
+          "name": "Dado: sesión iniciada como coordinador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa",
+                  "// WHEN envío POST /auth/sesion con usuario y contraseña",
+                  "// THEN se crea la sesión (cookie HttpOnly)",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND usuario.usuario es 'coordinador'\", () => pm.expect(lodash.get(pm.response.json(), \"usuario.usuario\")).to.eql(\"coordinador\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sesion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "**Dado** la cuenta \"coordinador\" está activa\n\n**Cuando** envío POST /auth/sesion con usuario y contraseña\n\n**Entonces** se crea la sesión (cookie HttpOnly)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"coordinador\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: consultar cargas del examen",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay cartillas cargadas"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay cartillas cargadas",
+                  "// WHEN consulto las cargas",
+                  "// THEN recibo cargas con su lectura decodificada",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta incluye cargas[0].lectura\", () => pm.expect(lodash.get(pm.response.json(), \"cargas[0].lectura\")).to.not.be.undefined);",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/examenes/10/cargas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "examenes",
+                "10",
+                "cargas"
+              ]
+            },
+            "description": "**Dado** hay cartillas cargadas\n\n**Cuando** consulto las cargas\n\n**Entonces** recibo cargas con su lectura decodificada"
+          }
+        },
+        {
+          "name": "Escenario: validar cartilla con lecturas pendientes",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cartilla 501 tiene una doble marca sin resolver"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cartilla 501 tiene una doble marca sin resolver",
+                  "// WHEN intento validarla",
+                  "// THEN responde 400",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"requieren revisión\\\"\", () => pm.expect(pm.response.json().error).to.include(\"requieren revisión\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cartillas/501/validacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cartillas",
+                "501",
+                "validacion"
+              ]
+            },
+            "description": "**Dado** la cartilla 501 tiene una doble marca sin resolver\n\n**Cuando** intento validarla\n\n**Entonces** responde 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: corregir lectura sin motivo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la respuesta 5012 requiere revisión"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la respuesta 5012 requiere revisión",
+                  "// WHEN la corrijo sin motivo",
+                  "// THEN responde 400",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"motivo\\\"\", () => pm.expect(pm.response.json().error).to.include(\"motivo\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/respuestas/5012/correccion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "respuestas",
+                "5012",
+                "correccion"
+              ]
+            },
+            "description": "**Dado** la respuesta 5012 requiere revisión\n\n**Cuando** la corrijo sin motivo\n\n**Entonces** responde 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"MARCA_UNICA\",\n  \"marca\": \"B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: corregir lectura con motivo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la respuesta 5012 requiere revisión"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la respuesta 5012 requiere revisión",
+                  "// WHEN la corrijo como marca única B",
+                  "// THEN responde 201",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/respuestas/5012/correccion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "respuestas",
+                "5012",
+                "correccion"
+              ]
+            },
+            "description": "**Dado** la respuesta 5012 requiere revisión\n\n**Cuando** la corrijo como marca única B\n\n**Entonces** responde 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"MARCA_UNICA\",\n  \"marca\": \"B\",\n  \"motivo\": \"Doble marca, se confirma B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: validar cartilla corregida",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cartilla 501 ya no tiene pendientes"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cartilla 501 ya no tiene pendientes",
+                  "// WHEN la valido",
+                  "// THEN responde 200",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cartillas/501/validacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cartillas",
+                "501",
+                "validacion"
+              ]
+            },
+            "description": "**Dado** la cartilla 501 ya no tiene pendientes\n\n**Cuando** la valido\n\n**Entonces** responde 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Cálculo y revisión de resultados",
+      "description": "POST calculo, GET resultados, POST revision",
+      "item": [
+        {
+          "name": "Escenario: calcular resultados",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay cartillas validadas sin resultado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay cartillas validadas sin resultado",
+                  "// WHEN envío POST /examenes/10/calculo",
+                  "// THEN se califican con la regla de dominio",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta incluye resultados_calculados\", () => pm.expect(lodash.get(pm.response.json(), \"resultados_calculados\")).to.not.be.undefined);",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/examenes/10/calculo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "examenes",
+                "10",
+                "calculo"
+              ]
+            },
+            "description": "**Dado** hay cartillas validadas sin resultado\n\n**Cuando** envío POST /examenes/10/calculo\n\n**Entonces** se califican con la regla de dominio",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: consultar resultados calculados",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN los resultados fueron calculados"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN los resultados fueron calculados",
+                  "// WHEN los consulto",
+                  "// THEN recibo el puntaje de cada estudiante",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta tiene al menos 1 elementos\", () => pm.expect(pm.response.json().length).to.be.at.least(1));",
+                  "pm.collectionVariables.set(\"resultado1\", lodash.get(pm.response.json(), \"[0].id_resultado\"));",
+                  "pm.collectionVariables.set(\"resultado2\", lodash.get(pm.response.json(), \"[1].id_resultado\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/examenes/10/resultados",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "examenes",
+                "10",
+                "resultados"
+              ]
+            },
+            "description": "**Dado** los resultados fueron calculados\n\n**Cuando** los consulto\n\n**Entonces** recibo el puntaje de cada estudiante"
+          }
+        },
+        {
+          "name": "Escenario: revisar el primer resultado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el resultado está calculado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el resultado está calculado",
+                  "// WHEN lo marco como revisado",
+                  "// THEN responde 200",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/resultados/{{resultado1}}/revision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resultados",
+                "{{resultado1}}",
+                "revision"
+              ]
+            },
+            "description": "**Dado** el resultado está calculado\n\n**Cuando** lo marco como revisado\n\n**Entonces** responde 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: revisar el segundo resultado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el resultado está calculado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN el resultado está calculado",
+                  "// WHEN lo marco como revisado",
+                  "// THEN responde 200",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/resultados/{{resultado2}}/revision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "resultados",
+                "{{resultado2}}",
+                "revision"
+              ]
+            },
+            "description": "**Dado** el resultado está calculado\n\n**Cuando** lo marco como revisado\n\n**Entonces** responde 200",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "contrasena",
+      "value": "Demo-2026",
+      "type": "secret"
+    }
+  ]
+}

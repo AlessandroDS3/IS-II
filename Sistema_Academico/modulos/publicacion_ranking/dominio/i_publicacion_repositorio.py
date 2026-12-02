@@ -3,9 +3,6 @@ from typing import Protocol
 
 
 class IPublicacionRepositorio(Protocol):
-    def examenes(self):
-        """Exámenes con su área."""
-
     def publicar(self, examen, usuario):
         """Publica (o republica) los resultados revisados del examen."""
 

@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 from uuid import uuid4
 
+from modulos.diseno_evaluaciones.contrato import ICatalogoExamenes
 from modulos.evaluacion.aplicacion.puertos.i_cargas_omr import ICargasOMR
 from modulos.evaluacion.aplicacion.puertos.i_lector_cartillas import ILectorCartillas
 from modulos.evaluacion.aplicacion.puertos.i_preparador_cartillas import IPreparadorCartillas
@@ -25,14 +26,16 @@ def _exigir_motivo(motivo, mensaje):
 
 
 class ImportacionCartillasAppService:
-    def __init__(self, repositorio: ICargasOMR, preparador: IPreparadorCartillas, lector: ILectorCartillas):
+    def __init__(self, repositorio: ICargasOMR, preparador: IPreparadorCartillas, lector: ILectorCartillas,
+                 catalogo_examenes: ICatalogoExamenes):
         self.repositorio = repositorio
         self.preparador = preparador
         self.lector = lector
+        self.catalogo_examenes = catalogo_examenes
 
     # ------------------------------------------------------------------ consultas
     def examenes(self):
-        return self.repositorio.examenes()
+        return self.catalogo_examenes.examenes()
 
     def listar(self, examen_id, pagina=1, estado=''):
         if estado not in ESTADOS_FILTRABLES:

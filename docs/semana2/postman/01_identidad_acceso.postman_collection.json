@@ -1,0 +1,482 @@
+{
+  "info": {
+    "name": "Sistema Académico - Identidad y Acceso",
+    "description": "Módulo identidad_acceso: sesión y gestión de usuarios.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Inicio de sesión",
+      "description": "POST/DELETE /auth/sesion",
+      "item": [
+        {
+          "name": "Escenario: iniciar sesión con contraseña incorrecta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" existe"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" existe",
+                  "// WHEN envío una contraseña incorrecta",
+                  "// THEN el sistema rechaza el acceso con 401",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"incorrectos\\\"\", () => pm.expect(pm.response.json().error).to.include(\"incorrectos\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sesion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "**Dado** la cuenta \"coordinador\" existe\n\n**Cuando** envío una contraseña incorrecta\n\n**Entonces** el sistema rechaza el acceso con 401",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"coordinador\",\n  \"contrasena\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: consultar un recurso protegido sin sesión",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN no hay sesión iniciada"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN no hay sesión iniciada",
+                  "// WHEN envío GET /usuarios",
+                  "// THEN el sistema responde 401",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "**Dado** no hay sesión iniciada\n\n**Cuando** envío GET /usuarios\n\n**Entonces** el sistema responde 401"
+          }
+        },
+        {
+          "name": "Dado: sesión iniciada como coordinador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa",
+                  "// WHEN envío POST /auth/sesion con usuario y contraseña",
+                  "// THEN se crea la sesión (cookie HttpOnly)",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND usuario.usuario es 'coordinador'\", () => pm.expect(lodash.get(pm.response.json(), \"usuario.usuario\")).to.eql(\"coordinador\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sesion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "**Dado** la cuenta \"coordinador\" está activa\n\n**Cuando** envío POST /auth/sesion con usuario y contraseña\n\n**Entonces** se crea la sesión (cookie HttpOnly)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"coordinador\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: consultar mi cuenta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN inicié sesión como coordinador"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN inicié sesión como coordinador",
+                  "// WHEN envío GET /auth/yo",
+                  "// THEN recibo mi usuario y mis roles",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND roles[0] es 'COORDINADOR'\", () => pm.expect(lodash.get(pm.response.json(), \"roles[0]\")).to.eql(\"COORDINADOR\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            },
+            "description": "**Dado** inicié sesión como coordinador\n\n**Cuando** envío GET /auth/yo\n\n**Entonces** recibo mi usuario y mis roles"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Gestión de usuarios",
+      "description": "GET/POST /usuarios, PATCH estado, PUT roles",
+      "item": [
+        {
+          "name": "Escenario: crear usuario con éxito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy un coordinador autenticado y los datos del usuario son válidos (JSON)",
+                  "pm.collectionVariables.set(\"nuevoUsuario\", \"docente.\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy un coordinador autenticado y los datos del usuario son válidos (JSON)",
+                  "// WHEN envío la petición POST al endpoint /api/v1/usuarios con el cuerpo JSON",
+                  "// THEN el sistema registra al usuario y devuelve 201 con su username",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"AND la respuesta incluye username\", () => pm.expect(lodash.get(pm.response.json(), \"username\")).to.not.be.undefined);",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "**Dado** soy un coordinador autenticado y los datos del usuario son válidos (JSON)\n\n**Cuando** envío la petición POST al endpoint /api/v1/usuarios con el cuerpo JSON\n\n**Entonces** el sistema registra al usuario y devuelve 201 con su username",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{nuevoUsuario}}\",\n  \"nombres\": \"Rosa\",\n  \"apellidos\": \"Ccama\",\n  \"contrasena\": \"clave-2026\",\n  \"roles\": [\n    \"DOCENTE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: crear usuario sin éxito (contraseña débil)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy un coordinador autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy un coordinador autenticado",
+                  "// WHEN envío una contraseña de menos de 8 caracteres",
+                  "// THEN el sistema responde 400 con el motivo",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"8 caracteres\\\"\", () => pm.expect(pm.response.json().error).to.include(\"8 caracteres\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "**Dado** soy un coordinador autenticado\n\n**Cuando** envío una contraseña de menos de 8 caracteres\n\n**Entonces** el sistema responde 400 con el motivo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"debil\",\n  \"nombres\": \"A\",\n  \"apellidos\": \"B\",\n  \"contrasena\": \"corta\",\n  \"roles\": [\n    \"DOCENTE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: listar usuarios",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy un coordinador autenticado"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN soy un coordinador autenticado",
+                  "// WHEN envío GET /usuarios",
+                  "// THEN recibo la lista de cuentas",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta tiene al menos 4 elementos\", () => pm.expect(pm.response.json().length).to.be.at.least(4));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "**Dado** soy un coordinador autenticado\n\n**Cuando** envío GET /usuarios\n\n**Entonces** recibo la lista de cuentas"
+          }
+        },
+        {
+          "name": "Escenario: cambiar roles de una cuenta de estudiante",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta 4 está vinculada a un estudiante"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta 4 está vinculada a un estudiante",
+                  "// WHEN intento asignarle el rol DOCENTE",
+                  "// THEN el sistema lo impide (regla consultada por el contrato de Organización Académica)",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"vinculada a un estudiante\\\"\", () => pm.expect(pm.response.json().error).to.include(\"vinculada a un estudiante\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/4/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "4",
+                "roles"
+              ]
+            },
+            "description": "**Dado** la cuenta 4 está vinculada a un estudiante\n\n**Cuando** intento asignarle el rol DOCENTE\n\n**Entonces** el sistema lo impide (regla consultada por el contrato de Organización Académica)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\n    \"DOCENTE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "contrasena",
+      "value": "Demo-2026",
+      "type": "secret"
+    }
+  ]
+}

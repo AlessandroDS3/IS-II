@@ -1,0 +1,367 @@
+{
+  "info": {
+    "name": "Sistema Académico - Organización Académica",
+    "description": "Módulo organizacion_academica.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Feature: Gestión de estudiantes",
+      "description": "GET/POST/PUT /estudiantes",
+      "item": [
+        {
+          "name": "Dado: sesión iniciada como coordinador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN la cuenta \"coordinador\" está activa",
+                  "// WHEN envío POST /auth/sesion con usuario y contraseña",
+                  "// THEN se crea la sesión (cookie HttpOnly)",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND usuario.usuario es 'coordinador'\", () => pm.expect(lodash.get(pm.response.json(), \"usuario.usuario\")).to.eql(\"coordinador\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sesion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "**Dado** la cuenta \"coordinador\" está activa\n\n**Cuando** envío POST /auth/sesion con usuario y contraseña\n\n**Entonces** se crea la sesión (cookie HttpOnly)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"coordinador\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: listar estudiantes por apellido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN existe la estudiante Ana Quispe"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN existe la estudiante Ana Quispe",
+                  "// WHEN busco \"quispe\"",
+                  "// THEN recibo una lista con su código",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta tiene 1 elementos\", () => pm.expect(pm.response.json()).to.have.lengthOf(1));",
+                  "pm.test(\"AND [0].codigo_estudiante es 'E001'\", () => pm.expect(lodash.get(pm.response.json(), \"[0].codigo_estudiante\")).to.eql(\"E001\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/estudiantes?q=quispe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estudiantes"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "quispe"
+                }
+              ]
+            },
+            "description": "**Dado** existe la estudiante Ana Quispe\n\n**Cuando** busco \"quispe\"\n\n**Entonces** recibo una lista con su código"
+          }
+        },
+        {
+          "name": "Escenario: registrar estudiante con éxito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN los datos obligatorios están completos",
+                  "pm.collectionVariables.set(\"codigoEstudiante\", \"E\" + Date.now().toString().slice(-6));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN los datos obligatorios están completos",
+                  "// WHEN envío POST /estudiantes",
+                  "// THEN se registra y responde 201",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/estudiantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estudiantes"
+              ]
+            },
+            "description": "**Dado** los datos obligatorios están completos\n\n**Cuando** envío POST /estudiantes\n\n**Entonces** se registra y responde 201",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoEstudiante}}\",\n  \"nombres\": \"Carla\",\n  \"apellidos\": \"Huanca\",\n  \"dni\": \"70000003\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: registrar estudiante sin código",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN falta el código"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN falta el código",
+                  "// WHEN envío POST /estudiantes",
+                  "// THEN responde 400",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"AND el mensaje de error contiene \\\"obligatorios\\\"\", () => pm.expect(pm.response.json().error).to.include(\"obligatorios\"));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/estudiantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estudiantes"
+              ]
+            },
+            "description": "**Dado** falta el código\n\n**Cuando** envío POST /estudiantes\n\n**Entonces** responde 400",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"\",\n  \"nombres\": \"Sin\",\n  \"apellidos\": \"Codigo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Escenario: consultar estudiante inexistente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN no existe el estudiante 999"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN no existe el estudiante 999",
+                  "// WHEN envío GET /estudiantes/999",
+                  "// THEN responde 404",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/estudiantes/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "estudiantes",
+                "999"
+              ]
+            },
+            "description": "**Dado** no existe el estudiante 999\n\n**Cuando** envío GET /estudiantes/999\n\n**Entonces** responde 404"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature: Panel del coordinador",
+      "description": "GET /coordinador/pendientes",
+      "item": [
+        {
+          "name": "Escenario: pendientes compuestos por los módulos dueños",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay preguntas y lecturas pendientes"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// GIVEN hay preguntas y lecturas pendientes",
+                  "// WHEN consulto el panel",
+                  "// THEN recibo los cuatro contadores",
+                  "const lodash = require(\"lodash\");",
+                  "pm.test(\"THEN el código de respuesta es 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"AND la respuesta incluye preguntas\", () => pm.expect(lodash.get(pm.response.json(), \"preguntas\")).to.not.be.undefined);",
+                  "pm.test(\"AND la respuesta incluye lecturas\", () => pm.expect(lodash.get(pm.response.json(), \"lecturas\")).to.not.be.undefined);",
+                  "pm.test(\"AND la respuesta incluye calculos\", () => pm.expect(lodash.get(pm.response.json(), \"calculos\")).to.not.be.undefined);",
+                  "pm.test(\"AND la respuesta incluye publicaciones\", () => pm.expect(lodash.get(pm.response.json(), \"publicaciones\")).to.not.be.undefined);",
+                  "pm.test(\"AND responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/coordinador/pendientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coordinador",
+                "pendientes"
+              ]
+            },
+            "description": "**Dado** hay preguntas y lecturas pendientes\n\n**Cuando** consulto el panel\n\n**Entonces** recibo los cuatro contadores"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "contrasena",
+      "value": "Demo-2026",
+      "type": "secret"
+    }
+  ]
+}

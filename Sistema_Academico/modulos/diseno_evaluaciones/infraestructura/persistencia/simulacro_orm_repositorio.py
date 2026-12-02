@@ -13,12 +13,11 @@ class SimulacroORMRepositorio:
         self.motor = motor
 
     def simulacros(self):
+        """Simulacros (con id_ciclo) y sus exámenes (con id_area); los nombres los completa la aplicación."""
         with self.motor.connect() as c:
-            sims = c.execute(text("SELECT s.id_simulacro,s.nombre,s.fecha,s.estado,c.nombre AS ciclo FROM simulacros s JOIN ciclos_preparacion c ON c.id_ciclo=s.id_ciclo ORDER BY s.fecha DESC,s.id_simulacro DESC")).mappings().all()
-            examenes = c.execute(text("SELECT e.id_examen,e.id_simulacro,e.nombre,e.estado,e.admite_preguntas,a.nombre AS area FROM examenes e JOIN areas a ON a.id_area=e.id_area ORDER BY e.nombre")).mappings().all()
-            ciclos = c.execute(text("SELECT id_ciclo,nombre FROM ciclos_preparacion WHERE estado='ACTIVO' ORDER BY nombre")).mappings().all()
-            areas = c.execute(text("SELECT id_area,nombre FROM areas WHERE estado='ACTIVO' ORDER BY nombre")).mappings().all()
-            return sims, examenes, ciclos, areas
+            sims = c.execute(text("SELECT id_simulacro,nombre,fecha,estado,id_ciclo FROM simulacros ORDER BY fecha DESC,id_simulacro DESC")).mappings().all()
+            examenes = c.execute(text("SELECT id_examen,id_simulacro,nombre,estado,admite_preguntas,id_area FROM examenes ORDER BY nombre")).mappings().all()
+            return [dict(s) for s in sims], [dict(e) for e in examenes]
 
     def crear_simulacro(self, datos, usuario_id):
         with self.motor.begin() as c:

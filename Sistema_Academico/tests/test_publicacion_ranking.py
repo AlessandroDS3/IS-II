@@ -35,7 +35,7 @@ def test_republicar_exige_motivo():
 
 def test_servicio_publicacion():
     repo = RepositorioFalso(ranking=['fila'])
-    servicio = PublicacionExamenAppService(repo)
+    servicio = PublicacionExamenAppService(repo, RepositorioFalso())
     with pytest.raises(ValueError, match='examen'):
         servicio.publicar(0, 1)
     assert servicio.ranking(0) == []

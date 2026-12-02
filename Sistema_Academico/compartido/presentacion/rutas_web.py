@@ -1,9 +1,10 @@
-"""Registro de las interfaces web de los módulos y del menú contextual del examen (núcleo compartido).
+"""Registro de las interfaces de los módulos (web HTML y API REST) y del menú contextual del examen.
 
 No conoce los módulos concretos: recibe la lista desde la raíz de composición (app.py).
 """
 from flask import abort, request, session
 
+from compartido.presentacion.api_json import PREFIJO_API, registrar_manejadores_api
 from compartido.presentacion.soporte_web import ETAPAS_EXAMEN, crear_proteger
 from modulos.identidad_acceso.contrato import Rol, puede_acceder
 
@@ -37,9 +38,24 @@ def _registrar_contexto_examen(app, servicios):
         return {'contexto_examen': contexto, 'etapas_examen': ETAPAS_EXAMEN, 'etapa_examen': etapa}
 
 
+def _registrar_api(app, apis, modulos):
+    """Registra el Blueprint /api/v1 de cada módulo. La API no usa el token CSRF de los formularios: exige
+    cuerpos JSON (semana 2) o tokens Bearer (semana 3), que un formulario de otro sitio no puede enviar."""
+    csrf = app.extensions.get('csrf')
+    for api in apis:
+        app.register_blueprint(api)
+        if csrf:
+            csrf.exempt(api)
+    registrar_manejadores_api(app)
+
+    @app.get(PREFIJO_API)
+    def indice_api():
+        return {'api': 'Sistema Académico', 'version': 'v1', 'modulos': [modulo.NOMBRE for modulo in modulos]}
+
+
 def registrar_rutas(app, servicios, modulos):
-    """Registra el menú contextual del examen y la interfaz de cada módulo."""
+    """Registra el menú contextual del examen y las interfaces (web y API) de cada módulo."""
     _registrar_contexto_examen(app, servicios)
     proteger = crear_proteger(app, servicios.acceso)
-    for modulo in modulos:
-        modulo.registrar(app, proteger, servicios)
+    apis = [api for api in (modulo.registrar(app, proteger, servicios) for modulo in modulos) if api is not None]
+    _registrar_api(app, apis, modulos)

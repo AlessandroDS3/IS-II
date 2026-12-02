@@ -4,7 +4,7 @@ from typing import Protocol
 
 class ISimulacroRepositorio(Protocol):
     def simulacros(self):
-        """Simulacros, exámenes, ciclos y áreas activas para la vista de gestión."""
+        """(simulacros con id_ciclo, exámenes con id_area); solo tablas propias del módulo."""
 
     def crear_simulacro(self, datos, usuario_id):
         """Registra un simulacro con un examen por cada área indicada."""

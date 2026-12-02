@@ -1,5 +1,6 @@
 """Casos de uso del coordinador para revisar lecturas, validar cartillas y revisar resultados."""
 from compartido.dominio.letra import LETRAS
+from modulos.diseno_evaluaciones.contrato import ICatalogoExamenes
 from modulos.evaluacion.dominio.estado_respuesta import EstadoRespuesta
 from modulos.evaluacion.dominio.i_revision_lecturas_repositorio import IRevisionLecturasRepositorio
 
@@ -7,8 +8,9 @@ RESOLUCIONES = tuple(r.value for r in EstadoRespuesta)
 
 
 class RevisionLecturasAppService:
-    def __init__(self, repositorio: IRevisionLecturasRepositorio):
+    def __init__(self, repositorio: IRevisionLecturasRepositorio, catalogo_examenes: ICatalogoExamenes):
         self.repositorio = repositorio
+        self.catalogo_examenes = catalogo_examenes
 
     def corregir(self, respuesta, resolucion, marca, motivo, usuario):
         motivo = (motivo or '').strip()
@@ -23,7 +25,7 @@ class RevisionLecturasAppService:
         self.repositorio.corregir(respuesta, resolucion, marca if es_marca_unica else None, motivo, usuario)
 
     def examenes(self):
-        return self.repositorio.examenes()
+        return self.catalogo_examenes.examenes()
 
     def lecturas(self, examen):
         return self.repositorio.lecturas(examen)

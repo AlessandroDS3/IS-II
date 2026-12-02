@@ -1,0 +1,81 @@
+newman
+
+Sistema Académico - Evaluación
+
+□ Feature: Lecturas y validación de cartillas
+└ Dado: sesión iniciada como coordinador
+  POST http://127.0.0.1:5050/api/v1/auth/sesion [200 OK, 466B, 226ms]
+  √  THEN el código de respuesta es 200
+  √  AND usuario.usuario es 'coordinador'
+  √  AND responde en menos de 5 s
+
+└ Escenario: consultar cargas del examen
+  GET http://127.0.0.1:5050/api/v1/examenes/10/cargas [200 OK, 919B, 8ms]
+  √  THEN el código de respuesta es 200
+  √  AND la respuesta incluye cargas[0].lectura
+  √  AND responde en menos de 5 s
+
+└ Escenario: validar cartilla con lecturas pendientes
+  POST http://127.0.0.1:5050/api/v1/cartillas/501/validacion [400 BAD REQUEST, 295B, 7ms]
+  √  THEN el código de respuesta es 400
+  √  AND el mensaje de error contiene "requieren revisión"
+  √  AND responde en menos de 5 s
+
+└ Escenario: corregir lectura sin motivo
+  POST http://127.0.0.1:5050/api/v1/respuestas/5012/correccion [400 BAD REQUEST, 254B, 10ms]
+  √  THEN el código de respuesta es 400
+  √  AND el mensaje de error contiene "motivo"
+  √  AND responde en menos de 5 s
+
+└ Escenario: corregir lectura con motivo
+  POST http://127.0.0.1:5050/api/v1/respuestas/5012/correccion [201 CREATED, 274B, 7ms]
+  √  THEN el código de respuesta es 201
+  √  AND responde en menos de 5 s
+
+└ Escenario: validar cartilla corregida
+  POST http://127.0.0.1:5050/api/v1/cartillas/501/validacion [200 OK, 228B, 8ms]
+  √  THEN el código de respuesta es 200
+  √  AND responde en menos de 5 s
+
+□ Feature: Cálculo y revisión de resultados
+└ Escenario: calcular resultados
+  POST http://127.0.0.1:5050/api/v1/examenes/10/calculo [200 OK, 220B, 9ms]
+  √  THEN el código de respuesta es 200
+  √  AND la respuesta incluye resultados_calculados
+  √  AND responde en menos de 5 s
+
+└ Escenario: consultar resultados calculados
+  GET http://127.0.0.1:5050/api/v1/examenes/10/resultados [200 OK, 1.18kB, 6ms]
+  √  THEN el código de respuesta es 200
+  √  AND la respuesta tiene al menos 1 elementos
+  √  AND responde en menos de 5 s
+
+└ Escenario: revisar el primer resultado
+  POST http://127.0.0.1:5050/api/v1/resultados/1005/revision [200 OK, 244B, 9ms]
+  √  THEN el código de respuesta es 200
+  √  AND responde en menos de 5 s
+
+└ Escenario: revisar el segundo resultado
+  POST http://127.0.0.1:5050/api/v1/resultados/1006/revision [200 OK, 244B, 6ms]
+  √  THEN el código de respuesta es 200
+  √  AND responde en menos de 5 s
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                10 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                10 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                10 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                26 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1118ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 2.3kB (approx)                            │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 29ms [min: 6ms, max: 226ms, s.d.: 65ms] │
+└────────────────────────────────────────────────────────────────┘

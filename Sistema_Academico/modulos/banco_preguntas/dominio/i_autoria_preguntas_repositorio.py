@@ -4,10 +4,7 @@ from typing import Protocol
 
 class IAutoriaPreguntasRepositorio(Protocol):
     def catalogos(self, usuario):
-        """Materias asignadas, temas y áreas activas del docente."""
-
-    def examenes(self):
-        """Exámenes disponibles como destino de preguntas."""
+        """(materias asignadas, temas) del docente."""
 
     def crear_tema(self, usuario, materia, nombre):
         """Registra un tema en una materia asignada al docente."""

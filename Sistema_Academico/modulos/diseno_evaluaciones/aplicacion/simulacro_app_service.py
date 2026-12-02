@@ -5,6 +5,7 @@ from modulos.diseno_evaluaciones.dominio.estado_examen import ESTADOS_CONFIGURAB
 from modulos.diseno_evaluaciones.dominio.i_examen_repositorio import IExamenRepositorio
 from modulos.diseno_evaluaciones.dominio.i_simulacro_repositorio import ISimulacroRepositorio
 from modulos.diseno_evaluaciones.dominio.simulacro import validar_nombre
+from modulos.organizacion_academica.contrato import IConsultaOrganizacion
 
 MSG_EXAMEN_INVALIDO = 'Selecciona un examen válido.'
 ACCIONES_PREGUNTAS = ('habilitar', 'cerrar')
@@ -21,9 +22,10 @@ def _entero_positivo(valor, mensaje):
 
 
 class SimulacroAppService:
-    def __init__(self, simulacros: ISimulacroRepositorio, examenes: IExamenRepositorio):
+    def __init__(self, simulacros: ISimulacroRepositorio, examenes: IExamenRepositorio, organizacion: IConsultaOrganizacion):
         self.simulacros = simulacros
         self.examenes = examenes
+        self.organizacion = organizacion
 
     @staticmethod
     def _validar_areas(valores):
@@ -62,7 +64,16 @@ class SimulacroAppService:
         self.examenes.crear_examen({'nombre': nombre, 'fecha': fecha, 'simulacro': simulacro, 'area': area}, usuario_id)
 
     def listar(self):
-        return self.simulacros.simulacros()
+        """Simulacros, exámenes, ciclos activos y áreas activas. Los nombres de ciclo y área se obtienen del
+        módulo Organización Académica por su contrato (antes era un JOIN con sus tablas)."""
+        sims, examenes = self.simulacros.simulacros()
+        ciclos = self.organizacion.nombres_ciclos(s['id_ciclo'] for s in sims)
+        areas = self.organizacion.nombres_areas(e['id_area'] for e in examenes)
+        for simulacro in sims:
+            simulacro['ciclo'] = ciclos.get(simulacro['id_ciclo'], '')
+        for examen in examenes:
+            examen['area'] = areas.get(examen['id_area'], '')
+        return sims, examenes, self.organizacion.ciclos(solo_activos=True), self.organizacion.areas(solo_activas=True)
 
     def contexto_examen(self, examen):
         return self.examenes.contexto_examen(examen)

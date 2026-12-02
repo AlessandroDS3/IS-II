@@ -13,6 +13,10 @@ infraestructura) y un `contrato.py` público, más un núcleo compartido en `Sis
 | `evaluacion` | Carga y lectura OMR de cartillas, correcciones y cálculo de resultados |
 | `publicacion_ranking` | Publicación, ranking, reportes y resultados del estudiante |
 
+Cada módulo es dueño de sus tablas; los datos de otro contexto se obtienen por los puertos de su `contrato.py`
+o por eventos de dominio, nunca escribiendo en tablas ajenas. Cada módulo expone además una API REST JSON
+bajo `/api/v1`.
+
 La documentación del rediseño (Práctica 08) está en [`docs/`](docs/) por semana.
 
 ## Ejecutar
@@ -43,6 +47,15 @@ La documentación del rediseño (Práctica 08) está en [`docs/`](docs/) por sem
    .\.venv\Scripts\python.exe .\Sistema_Academico\run.py
    ```
 
+## Ejecutar sin MySQL (demostración)
+
+```powershell
+.\.venv\Scripts\python.exe .\Sistema_Academico\demo\servidor_demo.py
+```
+
+Levanta la aplicación con datos en memoria en http://127.0.0.1:5050 (cuentas `coordinador`, `director`,
+`docente` y `estudiante`; la contraseña está en `Sistema_Academico/demo/memoria.py`).
+
 ## Pruebas
 
 ```powershell
@@ -50,6 +63,9 @@ La documentación del rediseño (Práctica 08) está en [`docs/`](docs/) por sem
 cd Sistema_Academico
 ..\.venv\Scripts\python.exe -m pytest tests
 ```
+
+Las pruebas de aceptación de la API están en `tests/api/` (Gherkin + pytest-bdd) y en las colecciones
+Postman de `docs/semana2/postman` (`.venv\Scripts\python.exe herramientas\ejecutar_postman.py`).
 
 `tests/test_arquitectura.py` hace cumplir las reglas del monolito modular: un módulo solo importa el
 `contrato.py` de otro, se respeta la regla de dependencias entre capas y el dominio no depende de frameworks.

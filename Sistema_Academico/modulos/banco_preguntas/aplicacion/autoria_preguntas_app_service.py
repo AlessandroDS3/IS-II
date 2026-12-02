@@ -2,20 +2,27 @@
 from modulos.banco_preguntas.aplicacion.pregunta_app_service import validar_estado_filtro
 from modulos.banco_preguntas.dominio.contenido_docente import ContenidoPregunta, validar_contenido
 from modulos.banco_preguntas.dominio.i_autoria_preguntas_repositorio import IAutoriaPreguntasRepositorio
+from modulos.diseno_evaluaciones.contrato import ICatalogoExamenes
+from modulos.organizacion_academica.contrato import IConsultaOrganizacion
 
 MAX_TEMA = 150
 ACCIONES = ('guardar', 'enviar')
 
 
 class AutoriaPreguntasAppService:
-    def __init__(self, repositorio: IAutoriaPreguntasRepositorio):
+    def __init__(self, repositorio: IAutoriaPreguntasRepositorio, catalogo_examenes: ICatalogoExamenes,
+                 organizacion: IConsultaOrganizacion):
         self.repositorio = repositorio
+        self.catalogo_examenes = catalogo_examenes
+        self.organizacion = organizacion
 
     def catalogos(self, usuario):
-        return self.repositorio.catalogos(usuario)
+        """(materias asignadas, temas, áreas activas); las áreas vienen del contrato de Organización."""
+        materias, temas = self.repositorio.catalogos(usuario)
+        return materias, temas, self.organizacion.areas(solo_activas=True)
 
     def examenes(self):
-        return self.repositorio.examenes()
+        return self.catalogo_examenes.examenes(por_fecha=True)
 
     def crear_tema(self, usuario, materia, nombre):
         nombre = (nombre or '').strip()

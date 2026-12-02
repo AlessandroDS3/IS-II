@@ -10,4 +10,6 @@ class Rol(StrEnum):
 
 
 ROLES_CON_PANEL = (Rol.COORDINADOR, Rol.DIRECTOR, Rol.ESTUDIANTE, Rol.DOCENTE)
-ROLES_CON_PERFIL = ((Rol.DOCENTE, 'docentes'), (Rol.COORDINADOR, 'coordinadores'), (Rol.DIRECTOR, 'directores'))
+# Perfiles propios de Identidad. El perfil docente pertenece a Organización Académica, que lo crea al recibir
+# el evento RolesAsignados.
+ROLES_CON_PERFIL = ((Rol.COORDINADOR, 'coordinadores'), (Rol.DIRECTOR, 'directores'))

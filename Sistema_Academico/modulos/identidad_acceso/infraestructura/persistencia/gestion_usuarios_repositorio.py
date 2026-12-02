@@ -24,7 +24,7 @@ class GestionUsuariosRepositorio:
 
     @staticmethod
     def _sincronizar_perfiles(c, id_usuario, roles):
-        """Crea la fila de perfil (docentes, coordinadores, directores) de cada rol que la necesita, sin duplicarla."""
+        """Crea la fila de perfil propia (coordinadores, directores) de cada rol que la necesita, sin duplicarla."""
         for rol, tabla in ROLES_CON_PERFIL:
             if rol in roles:
                 c.execute(text(f'INSERT INTO {tabla}(id_usuario) SELECT :id WHERE NOT EXISTS (SELECT 1 FROM {tabla} WHERE id_usuario=:id)'), {'id': id_usuario})
@@ -38,6 +38,7 @@ class GestionUsuariosRepositorio:
             id_usuario = c.execute(text("INSERT INTO usuarios(username,password_hash,nombres,apellidos,estado) VALUES (:username,:clave,:nombres,:apellidos,'ACTIVO')"), {**datos, 'clave': hash_clave}).lastrowid
             self._asignar_roles(c, id_usuario, roles)
             self._sincronizar_perfiles(c, id_usuario, roles)
+            return id_usuario
 
     def estado(self, id_usuario, estado, director):
         with self.motor.begin() as c:
@@ -53,9 +54,6 @@ class GestionUsuariosRepositorio:
             if not cuenta:
                 raise ValueError('La cuenta no existe.')
             Autorizacion.validar_modificacion_cuenta(cuenta['es_director'], director)
-            vinculado = c.execute(text('SELECT COUNT(*) FROM estudiantes WHERE id_usuario=:id'), {'id': id_usuario}).scalar_one()
-            if vinculado and list(roles) != [Rol.ESTUDIANTE]:
-                raise ValueError('Esta cuenta está vinculada a un estudiante y debe conservar su rol.')
             c.execute(text('DELETE FROM usuario_roles WHERE id_usuario=:id'), {'id': id_usuario})
             self._asignar_roles(c, id_usuario, roles)
             self._sincronizar_perfiles(c, id_usuario, roles)

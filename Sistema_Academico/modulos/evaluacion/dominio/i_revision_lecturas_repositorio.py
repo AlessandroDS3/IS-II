@@ -3,9 +3,6 @@ from typing import Protocol
 
 
 class IRevisionLecturasRepositorio(Protocol):
-    def examenes(self):
-        """Exámenes con su área."""
-
     def lecturas(self, examen):
         """Respuestas leídas de las cartillas vigentes con su última corrección."""
 

@@ -1,0 +1,8 @@
+compartido                 2 referencias SQL a tablas de otros módulos
+identidad_acceso           1 referencias SQL a tablas de otros módulos
+organizacion_academica    18 referencias SQL a tablas de otros módulos
+banco_preguntas           42 referencias SQL a tablas de otros módulos
+diseno_evaluaciones       35 referencias SQL a tablas de otros módulos
+evaluacion                28 referencias SQL a tablas de otros módulos
+publicacion_ranking       15 referencias SQL a tablas de otros módulos
+TOTAL                    141
