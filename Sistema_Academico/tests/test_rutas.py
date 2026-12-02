@@ -6,8 +6,9 @@ import pytest
 from flask import Flask
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from presentacion.controllers.rutas_web import registrar_rutas
-from presentacion.controllers.servicios_web import ServiciosWeb
+from app import MODULOS
+from compartido.presentacion.rutas_web import registrar_rutas
+from compartido.presentacion.servicios_web import ServiciosWeb
 
 VISTAS = str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'presentacion' / 'vistas')
 
@@ -76,7 +77,7 @@ def _cliente(servicios):
                 static_folder=VISTAS + '/recursos', static_url_path='/recursos')
     app.config.update(SECRET_KEY='x', WTF_CSRF_ENABLED=False)
     app.jinja_env.globals['csrf_token'] = lambda: 'token'
-    registrar_rutas(app, servicios)
+    registrar_rutas(app, servicios, MODULOS)
     cliente = app.test_client()
     with cliente.session_transaction() as sesion:
         sesion.update(usuario='u', usuario_id=1, nombre='U', roles=ROLES)

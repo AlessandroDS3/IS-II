@@ -1,0 +1,131 @@
+Run started:2026-12-02 16:16:25.196977+00:00
+
+Test results:
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\estudiante_orm_repositorio.py:56:34
+55	    def _registrar_periodo(c, tabla, columna, id_estudiante, valor, fecha):
+56	        actual = c.execute(text(f'SELECT {columna} AS valor,fecha_inicio FROM {tabla} WHERE id_estudiante=:id AND fecha_fin IS NULL FOR UPDATE'), {'id': id_estudiante}).mappings().first()
+57	        if not AsignacionAcademica.requiere_cambio(actual, valor, fecha):
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\estudiante_orm_repositorio.py:60:29
+59	        if actual:
+60	            c.execute(text(f'UPDATE {tabla} SET fecha_fin=:fecha WHERE id_estudiante=:id AND fecha_fin IS NULL'), {'fecha': fecha, 'id': id_estudiante})
+61	        c.execute(text(f'INSERT INTO {tabla}(id_estudiante,{columna},fecha_inicio) VALUES (:id,:valor,:fecha)'), {'id': id_estudiante, 'valor': valor, 'fecha': fecha})
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\estudiante_orm_repositorio.py:61:25
+60	            c.execute(text(f'UPDATE {tabla} SET fecha_fin=:fecha WHERE id_estudiante=:id AND fecha_fin IS NULL'), {'fecha': fecha, 'id': id_estudiante})
+61	        c.execute(text(f'INSERT INTO {tabla}(id_estudiante,{columna},fecha_inicio) VALUES (:id,:valor,:fecha)'), {'id': id_estudiante, 'valor': valor, 'fecha': fecha})
+62	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\gestion_usuarios_repositorio.py:30:33
+29	            if rol in roles:
+30	                c.execute(text(f'INSERT INTO {tabla}(id_usuario) SELECT :id WHERE NOT EXISTS (SELECT 1 FROM {tabla} WHERE id_usuario=:id)'), {'id': id_usuario})
+31	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\organizacion_repositorio.py:22:49
+21	            for clave, (tabla, id_columna, columnas) in self.TABLAS.items():
+22	                salida[clave] = c.execute(text(f"SELECT {id_columna} AS id, {','.join(columnas)}, estado FROM {tabla} ORDER BY nombre")).mappings().all()
+23	            salida['docentes'] = c.execute(text("SELECT d.id_docente AS id, CONCAT(u.nombres,' ',u.apellidos) AS nombre FROM docentes d JOIN usuarios u ON u.id_usuario=d.id_usuario JOIN usuario_roles ur ON ur.id_usuario=u.id_usuario JOIN roles r ON r.id_rol=ur.id_rol AND r.nombre='DOCENTE' WHERE u.estado='ACTIVO' ORDER BY nombre")).mappings().all()
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\organizacion_repositorio.py:43:29
+42	            self._validar_padre(c, tipo, datos)
+43	            c.execute(text(f"INSERT INTO {tabla} ({','.join(columnas)}) VALUES ({','.join(':'+n for n in columnas)})"), datos)
+44	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\organizacion_repositorio.py:48:38
+47	        with self.motor.begin() as c:
+48	            actual = c.execute(text(f'SELECT * FROM {tabla} WHERE {id_columna}=:id FOR UPDATE'), {'id': id}).mappings().first()
+49	            if not actual:
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\organizacion_repositorio.py:57:29
+56	            editables = [col for col in columnas if col not in ('id_eje', 'id_ciclo')]
+57	            c.execute(text(f"UPDATE {tabla} SET {','.join(col+'=:'+col for col in editables)} WHERE {id_columna}=:id"), {**datos, 'id': id})
+58	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\organizacion_repositorio.py:62:38
+61	        with self.motor.begin() as c:
+62	            actual = c.execute(text(f'SELECT estado FROM {tabla} WHERE {id_columna}=:id FOR UPDATE'), {'id': id}).scalar_one_or_none()
+63	            if actual is None:
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\organizacion_repositorio.py:74:29
+73	                    raise ValueError('El ciclo del grupo debe estar activo.')
+74	            c.execute(text(f'UPDATE {tabla} SET estado=:estado WHERE {id_columna}=:id'), {'estado': estado, 'id': id})
+75	
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: .\infraestructura\persistencia\repositories\preguntas_docente_repositorio.py:83:14
+82	    def _docente(c, usuario, bloquear=False):
+83	        sql = 'SELECT id_docente FROM docentes WHERE id_usuario=:usuario' + (' FOR UPDATE' if bloquear else '')
+84	        return c.execute(text(sql), {'usuario': usuario}).scalar_one_or_none()
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 6840
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 0
+		Medium: 11
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 11
+		Medium: 0
+		High: 0
+Files skipped (0):

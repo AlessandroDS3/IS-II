@@ -1,0 +1,20 @@
+semana,titulo,etiqueta,responsable,prioridad,duracion,descripcion
+1,Configurar entorno local (venv Python 3.12 + SonarQube),configuracion,AlessandroDS3,Alta,2h,Crear .venv e instalar requirements-dev; levantar SonarQube 9.9 y SonarScanner con sonar-project.properties
+1,Inspeccionar el proyecto con SonarQube y herramientas estaticas,configuracion,AlessandroDS3,Alta,2h,Generar el reporte de issues (code smells/bugs/vulnerabilities) y guardar evidencias en docs/semana1/evidencias
+1,Eliminar organizacion package-by-layer,architectural smell,AlessandroDS3,Alta,4h,Smell 1: mover cada contexto a modulos/<ctx>/{dominio;aplicacion;infraestructura;presentacion}
+1,Publicar Letra como shared kernel,design smell,AlessandroDS3,Alta,1h,Smell 2: diseno_evaluaciones y evaluacion importaban banco_preguntas.dominio.letra
+1,Crear contrato.py por modulo y consumir solo contratos,architectural smell,Jesus,Alta,2h,Smell 3: evaluacion importaba el dominio de diseno_evaluaciones
+1,Inyectar la regla de calificacion desde la capa de aplicacion,design smell,Jesus,Alta,1h,Smell 4 (SRP/DIP): el repositorio SQL invocaba calificar()
+1,Quitar dependencias de presentacion hacia dominio e infraestructura,design smell,XXGianX,Media,1h,Smells 5 y 6: rutas de evaluacion y soporte_web
+1,Composicion por modulo (modulo.py) en lugar de app.py hub,architectural smell,AlessandroDS3,Media,2h,Smell 7: app.py importaba 30 clases concretas
+1,Eliminar clases de dominio vacias sin uso,design smell,AlessandroDS3,Baja,0.5h,Smell 8: 8 clases generadas desde UML
+1,Pruebas de arquitectura (fitness functions),configuracion,Claudia,Alta,2h,tests/test_arquitectura.py: contratos; capas; dominio sin frameworks
+2,Asignar propiedad de tablas por modulo y medir acoplamiento de datos,architectural smell,AlessandroDS3,Alta,2h,Smell 10: 74 consultas usaban tablas de otro modulo
+2,Catalogo de examenes publicado por Diseno de Evaluaciones,architectural smell,ElyudCalcina,Media,3h,Smell 11: RepositorioSQL.examenes() con JOIN examenes-areas repetido
+2,Consultas entre modulos solo por puertos de contrato (sin JOIN),architectural smell,Todo el equipo,Alta,8h,Reemplazar JOIN entre esquemas por llamadas a contratos (ver docs/semana2)
+2,API REST JSON por modulo (/api/v1),architectural smell,MndyTingles.Tg,Alta,6h,Smell 13: controladores solo devolvian HTML
+2,Pruebas de aceptacion BDD de la API (pytest + Postman),configuracion,Claudia,Alta,4h,Features Gherkin + colecciones Postman por modulo con pm.test
+3,Migrar autenticacion de sesion a JWT,architectural smell,Claudia,Alta,3h,Token Bearer HS256 para SPA y movil
+3,Construir cliente SPA que consume solo la API,architectural smell,MndyTingles.Tg,Alta,6h,Smells 9 y 14: la UI compone datos de varios modulos
+3,Documentar la API con OpenAPI 3 y Swagger UI,configuracion,ElyudCalcina,Media,3h,docs/openapi.yaml servido en /api/docs
+3,Pruebas funcionales del cliente (Selenium),configuracion,XXGianX,Media,3h,Reejecutar las pruebas funcionales del laboratorio previo sobre la SPA

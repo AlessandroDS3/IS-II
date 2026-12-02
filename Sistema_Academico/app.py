@@ -2,47 +2,21 @@
 import logging
 import os
 import secrets
+from dataclasses import dataclass
 from pathlib import Path
 
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import create_engine
 
-from aplicacion.servicios.autoria_preguntas_app_service import AutoriaPreguntasAppService
-from aplicacion.servicios.calculo_resultado_app_service import CalculoResultadoAppService
-from aplicacion.servicios.cuenta_usuario_app_service import CuentaUsuarioAppService
-from aplicacion.servicios.diseno_examen_app_service import DisenoExamenAppService
-from aplicacion.servicios.estudiante_app_service import EstudianteAppService
-from aplicacion.servicios.gestion_usuarios_app_service import GestionUsuariosAppService
-from aplicacion.servicios.importacion_cartillas_app_service import ImportacionCartillasAppService
-from aplicacion.servicios.organizacion_app_service import OrganizacionAppService
-from aplicacion.servicios.panel_pendientes_app_service import PanelPendientesAppService
-from aplicacion.servicios.pregunta_app_service import PreguntaAppService
-from aplicacion.servicios.publicacion_examen_app_service import PublicacionExamenAppService
-from aplicacion.servicios.resultados_estudiante_app_service import ResultadosEstudianteAppService
-from aplicacion.servicios.revision_lecturas_app_service import RevisionLecturasAppService
-from aplicacion.servicios.simulacro_app_service import SimulacroAppService
-from infraestructura.archivos.imagenes_preguntas import ImagenesPreguntas
-from infraestructura.archivos.preparador_cartillas import PreparadorCartillas
-from infraestructura.persistencia.repositories.calculo_resultados_repositorio import CalculoResultadosRepositorio
-from infraestructura.persistencia.repositories.cargas_omr_repositorio import CargasOMRRepositorio
-from infraestructura.persistencia.repositories.cuenta_usuario_orm_repositorio import CuentaUsuarioORMRepositorio
-from infraestructura.persistencia.repositories.diseno_examen_repositorio import DisenoExamenRepositorio
-from infraestructura.persistencia.repositories.estudiante_orm_repositorio import EstudianteORMRepositorio
-from infraestructura.persistencia.repositories.examen_orm_repositorio import ExamenORMRepositorio
-from infraestructura.persistencia.repositories.gestion_usuarios_repositorio import GestionUsuariosRepositorio
-from infraestructura.persistencia.repositories.organizacion_repositorio import OrganizacionRepositorio
-from infraestructura.persistencia.repositories.panel_pendientes_repositorio import PanelPendientesRepositorio
-from infraestructura.persistencia.repositories.pregunta_orm_repositorio import PreguntaORMRepositorio
-from infraestructura.persistencia.repositories.preguntas_docente_repositorio import PreguntasDocenteRepositorio
-from infraestructura.persistencia.repositories.publicacion_examen_orm_repositorio import PublicacionExamenORMRepositorio
-from infraestructura.persistencia.repositories.resultados_estudiante_repositorio import ResultadosEstudianteRepositorio
-from infraestructura.persistencia.repositories.revision_lecturas_repositorio import RevisionLecturasRepositorio
-from infraestructura.persistencia.repositories.simulacro_orm_repositorio import SimulacroORMRepositorio
-from infraestructura.seguridad.protector_credenciales_werkzeug import ProtectorCredencialesWerkzeug
-from infraestructura.vision.lector_burbujas_opencv import LectorBurbujasOpenCV
-from presentacion.controllers.rutas_web import registrar_rutas
-from presentacion.controllers.servicios_web import ServiciosWeb
+from compartido.presentacion.rutas_web import registrar_rutas
+from compartido.presentacion.servicios_web import ServiciosWeb
+from modulos.banco_preguntas import modulo as banco_preguntas
+from modulos.diseno_evaluaciones import modulo as diseno_evaluaciones
+from modulos.evaluacion import modulo as evaluacion
+from modulos.identidad_acceso import modulo as identidad_acceso
+from modulos.organizacion_academica import modulo as organizacion_academica
+from modulos.publicacion_ranking import modulo as publicacion_ranking
 
 logger = logging.getLogger(__name__)
 
@@ -64,26 +38,22 @@ def _cookie_segura():
     return os.environ.get('SISTEMA_COOKIE_SECURE', '').lower() in ('1', 'true', 'si', 'sí')
 
 
-def construir_servicios(motor, protector):
-    """Crea los servicios de aplicación conectados a sus repositorios."""
-    return ServiciosWeb(
-        acceso=CuentaUsuarioAppService(CuentaUsuarioORMRepositorio(motor), protector),
-        usuarios=GestionUsuariosAppService(GestionUsuariosRepositorio(motor), protector),
-        estudiantes=EstudianteAppService(EstudianteORMRepositorio(motor)),
-        organizacion=OrganizacionAppService(OrganizacionRepositorio(motor)),
-        panel=PanelPendientesAppService(PanelPendientesRepositorio(motor)),
-        simulacros=SimulacroAppService(SimulacroORMRepositorio(motor), ExamenORMRepositorio(motor)),
-        diseno=DisenoExamenAppService(DisenoExamenRepositorio(motor)),
-        preguntas=PreguntaAppService(PreguntaORMRepositorio(motor)),
-        autoria=AutoriaPreguntasAppService(PreguntasDocenteRepositorio(motor)),
-        imagenes_preguntas=ImagenesPreguntas(DATOS_PRIVADOS / 'preguntas'),
-        cartillas=ImportacionCartillasAppService(CargasOMRRepositorio(motor), PreparadorCartillas(DATOS_PRIVADOS / 'cartillas'),
-                                                 LectorBurbujasOpenCV()),
-        revision_lecturas=RevisionLecturasAppService(RevisionLecturasRepositorio(motor)),
-        calculo=CalculoResultadoAppService(CalculoResultadosRepositorio(motor)),
-        publicacion=PublicacionExamenAppService(PublicacionExamenORMRepositorio(motor)),
-        resultados_estudiante=ResultadosEstudianteAppService(ResultadosEstudianteRepositorio(motor)),
-    )
+# Módulos del monolito modular (un contexto delimitado de DDD cada uno), en orden de registro.
+MODULOS = (identidad_acceso, organizacion_academica, banco_preguntas, diseno_evaluaciones, evaluacion, publicacion_ranking)
+
+
+@dataclass(frozen=True)
+class Configuracion:
+    datos_privados: Path
+
+
+def construir_servicios(motor, modulos=MODULOS, configuracion=None):
+    """Cada módulo construye sus propios servicios; aquí solo se reúnen (raíz de composición)."""
+    configuracion = configuracion or Configuracion(DATOS_PRIVADOS)
+    servicios = {}
+    for modulo in modulos:
+        servicios.update(modulo.construir_servicios(motor, configuracion))
+    return ServiciosWeb(**servicios)
 
 
 def crear_app(servicio_prueba=None, database_url=None):
@@ -95,10 +65,10 @@ def crear_app(servicio_prueba=None, database_url=None):
                       MAX_CONTENT_LENGTH=MAX_SUBIDA_BYTES)
     url = database_url or os.environ.get('SISTEMA_DATABASE_URL')
     if url:
-        servicios = construir_servicios(create_engine(url, pool_pre_ping=True), ProtectorCredencialesWerkzeug())
+        servicios = construir_servicios(create_engine(url, pool_pre_ping=True))
     else:
         servicios = ServiciosWeb(acceso=servicio_prueba)
-    registrar_rutas(app, servicios)
+    registrar_rutas(app, servicios, MODULOS)
     return app
 
 

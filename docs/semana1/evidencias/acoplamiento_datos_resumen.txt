@@ -1,0 +1,7 @@
+identidad_acceso           1 referencias a tablas de otros módulos
+organizacion_academica    13 referencias a tablas de otros módulos
+banco_preguntas           18 referencias a tablas de otros módulos
+diseno_evaluaciones       16 referencias a tablas de otros módulos
+evaluacion                15 referencias a tablas de otros módulos
+publicacion_ranking       11 referencias a tablas de otros módulos
+TOTAL                     74

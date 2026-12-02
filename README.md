@@ -1,7 +1,19 @@
 # Sistema académico
 
-Aplicación Flask con MySQL organizada por capas (presentación, aplicación, dominio e infraestructura).
-El programa está en la carpeta `Sistema_Academico`.
+Aplicación Flask con MySQL organizada como **monolito modular** (Domain-Driven Design): un módulo por contexto
+delimitado en `Sistema_Academico/modulos/`, cada uno con sus capas (presentación, aplicación, dominio e
+infraestructura) y un `contrato.py` público, más un núcleo compartido en `Sistema_Academico/compartido/`.
+
+| Módulo | Responsabilidad |
+|---|---|
+| `identidad_acceso` | Cuentas, roles, autenticación y autorización |
+| `organizacion_academica` | Estudiantes, docentes, áreas, ejes, materias, ciclos y grupos |
+| `banco_preguntas` | Autoría y revisión de preguntas versionadas |
+| `diseno_evaluaciones` | Simulacros, exámenes, versiones, claves y política de puntaje |
+| `evaluacion` | Carga y lectura OMR de cartillas, correcciones y cálculo de resultados |
+| `publicacion_ranking` | Publicación, ranking, reportes y resultados del estudiante |
+
+La documentación del rediseño (Práctica 08) está en [`docs/`](docs/) por semana.
 
 ## Ejecutar
 
@@ -39,6 +51,9 @@ cd Sistema_Academico
 ..\.venv\Scripts\python.exe -m pytest tests
 ```
 
+`tests/test_arquitectura.py` hace cumplir las reglas del monolito modular: un módulo solo importa el
+`contrato.py` de otro, se respeta la regla de dependencias entre capas y el dominio no depende de frameworks.
+
 ## Datos privados y credenciales
 
 Las imágenes de cartillas y preguntas se guardan en `Sistema_Academico/datos_privados/` y las credenciales en
@@ -46,5 +61,5 @@ Las imágenes de cartillas y preguntas se guardan en `Sistema_Academico/datos_pr
 
 ## Base de datos
 
-El orden de los scripts de actualización está en `Sistema_Academico/infraestructura/persistencia/MIGRACIONES.md`.
-El motor de lectura de cartillas está documentado en `Sistema_Academico/infraestructura/vision/addison_omr/SECUENCIA.md`.
+El orden de los scripts de actualización está en `Sistema_Academico/migraciones/MIGRACIONES.md`.
+El motor de lectura de cartillas está documentado en `Sistema_Academico/modulos/evaluacion/infraestructura/vision/addison_omr/SECUENCIA.md`.

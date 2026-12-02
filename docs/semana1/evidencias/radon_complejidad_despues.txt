@@ -1,0 +1,41 @@
+modulos\banco_preguntas\aplicacion\autoria_preguntas_app_service.py
+    M 42:4 AutoriaPreguntasAppService.guardar - C (16)
+modulos\banco_preguntas\dominio\contenido_docente.py
+    F 11:0 validar_contenido - C (13)
+modulos\diseno_evaluaciones\aplicacion\diseno_examen_app_service.py
+    M 47:4 DisenoExamenAppService.configurar - C (14)
+modulos\diseno_evaluaciones\dominio\validador_examen.py
+    M 7:4 ValidadorExamen.calcular_distribucion - C (11)
+modulos\evaluacion\dominio\identificacion_cartilla.py
+    F 26:0 _dni_valido - C (12)
+modulos\evaluacion\infraestructura\vision\addison_omr\alinear_fotografia.py
+    F 197:0 extraer_coincidencias - C (15)
+    F 113:0 medidas_homografia - C (14)
+modulos\evaluacion\infraestructura\vision\addison_omr\auditar_marcas_con_plantilla.py
+    F 203:0 _marca_dominante_verificable - E (32)
+    F 49:0 rescatar_marca_tenue - C (20)
+    F 127:0 _clasificar_evidencias - C (12)
+modulos\evaluacion\infraestructura\vision\addison_omr\clasificar_respuestas_dni_area.py
+    F 78:0 resolver_opciones - C (16)
+    F 182:0 leer - C (16)
+    F 139:0 resolver_controles - C (12)
+modulos\evaluacion\infraestructura\vision\addison_omr\consensuar_lecturas.py
+    F 27:0 consenso_item - C (15)
+modulos\evaluacion\infraestructura\vision\addison_omr\consolidar_resultados_omr.py
+    F 237:0 _resumen_consolidado - E (35)
+modulos\evaluacion\infraestructura\vision\addison_omr\corregir_alineacion_local.py
+    F 42:0 corregir_cuadricula_local - D (25)
+modulos\evaluacion\infraestructura\vision\addison_omr\detectar_marcadores_esquinas.py
+    F 155:0 refinar_con_marcadores - C (16)
+    F 220:0 hipotesis_tres_de_cuatro - C (15)
+modulos\evaluacion\infraestructura\vision\addison_omr\validar_cuadricula_respuestas.py
+    F 11:0 verificar_cuadricula - C (20)
+modulos\evaluacion\infraestructura\vision\addison_omr\diagnostico\comparar_agrupamientos.py
+    F 200:0 comparar_agrupamientos - C (15)
+modulos\evaluacion\infraestructura\vision\addison_omr\diagnostico\comparar_varias_fotos.py
+    F 20:0 _respuesta_misma_hoja - C (13)
+    F 94:0 _evaluar_campos - C (11)
+    F 162:0 analizar_lote - C (11)
+
+23 blocks (classes, functions, methods) analyzed.
+Average complexity: C (16.47826086956522)

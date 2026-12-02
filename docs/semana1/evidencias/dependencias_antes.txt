@@ -1,0 +1,115 @@
+dominio/banco_preguntas/alternativa.py:4:from dominio.banco_preguntas.letra import Letra
+dominio/banco_preguntas/contenido_docente.py:4:from dominio.banco_preguntas.letra import LETRAS
+dominio/banco_preguntas/pregunta.py:4:from dominio.banco_preguntas.estado_pregunta import EstadoPregunta
+dominio/banco_preguntas/pregunta.py:5:from dominio.banco_preguntas.revision_pregunta import RevisionPregunta
+dominio/banco_preguntas/pregunta.py:6:from dominio.banco_preguntas.version_pregunta import VersionPregunta
+dominio/diseno_evaluaciones/examen.py:2:from dominio.diseno_evaluaciones.estado_examen import ESTADOS_CON_CLAVE, ESTADOS_CONFIGURABLES
+dominio/diseno_evaluaciones/revision_clave.py:5:from dominio.banco_preguntas.letra import LETRAS
+dominio/diseno_evaluaciones/simulacro.py:5:from dominio.diseno_evaluaciones.estado_simulacro import EstadoSimulacro
+dominio/evaluacion/calculo_resultado.py:6:from dominio.evaluacion.estado_calculo import EstadoCalculo
+dominio/evaluacion/calificador_resultados.py:4:from dominio.evaluacion.desglose_calificacion import DesgloseCalificacion
+dominio/evaluacion/calificador_resultados.py:5:from dominio.evaluacion.estado_respuesta import EstadoRespuesta
+dominio/evaluacion/calificador_resultados.py:6:from dominio.evaluacion.tipo_resultado import TipoResultado
+dominio/evaluacion/entrada_importacion.py:5:from dominio.evaluacion.estado_entrada import EstadoEntrada
+dominio/evaluacion/importacion_cartillas.py:5:from dominio.evaluacion.entrada_importacion import EntradaImportacion
+dominio/evaluacion/importacion_cartillas.py:6:from dominio.evaluacion.estado_entrada import ESTADOS_DESCARTABLES, ESTADOS_REINTENTABLES, EstadoEntrada
+dominio/evaluacion/lectura_cartilla.py:5:from dominio.evaluacion.estado_lectura import EstadoLectura
+dominio/evaluacion/participacion.py:4:from dominio.evaluacion.cartilla import Cartilla
+dominio/evaluacion/participacion.py:5:from dominio.evaluacion.lectura_cartilla import LecturaCartilla
+dominio/evaluacion/participacion.py:6:from dominio.evaluacion.estado_lectura import EstadoLectura
+dominio/identidad_acceso/autorizacion.py:2:from dominio.identidad_acceso.rol import Rol
+dominio/identidad_acceso/cuenta_usuario.py:4:from dominio.identidad_acceso.autorizacion import Autorizacion
+dominio/organizacion_academica/area_academica.py:4:from dominio.organizacion_academica.registro_activable import RegistroActivable
+dominio/organizacion_academica/ciclo.py:5:from dominio.organizacion_academica.estado_registro import EstadoRegistro
+dominio/organizacion_academica/ciclo.py:6:from dominio.organizacion_academica.grupo import Grupo
+dominio/organizacion_academica/ciclo.py:7:from dominio.organizacion_academica.registro_activable import RegistroActivable
+dominio/organizacion_academica/eje_tematico.py:4:from dominio.organizacion_academica.estado_registro import EstadoRegistro
+dominio/organizacion_academica/eje_tematico.py:5:from dominio.organizacion_academica.materia import Materia
+dominio/organizacion_academica/eje_tematico.py:6:from dominio.organizacion_academica.registro_activable import RegistroActivable
+dominio/organizacion_academica/estudiante.py:5:from dominio.organizacion_academica.asignacion_academica import AsignacionAcademica
+dominio/organizacion_academica/estudiante.py:6:from dominio.organizacion_academica.estado_registro import ESTADOS_BASICOS, EstadoRegistro
+dominio/organizacion_academica/grupo.py:4:from dominio.organizacion_academica.registro_activable import RegistroActivable
+dominio/organizacion_academica/materia.py:4:from dominio.organizacion_academica.registro_activable import RegistroActivable
+dominio/organizacion_academica/registro_activable.py:4:from dominio.organizacion_academica.estado_registro import EstadoRegistro
+dominio/organizacion_academica/reglas_organizacion.py:4:from dominio.organizacion_academica.estado_registro import ESTADOS_BASICOS, EstadoRegistro
+dominio/publicacion_ranking/clasificador_ranking.py:2:from dominio.publicacion_ranking.entrada_publicada import EntradaPublicada
+dominio/publicacion_ranking/publicacion_examen.py:6:from dominio.publicacion_ranking.clasificador_ranking import ClasificadorRanking
+aplicacion/servicios/autoria_preguntas_app_service.py:2:from aplicacion.servicios.pregunta_app_service import validar_estado_filtro
+aplicacion/servicios/autoria_preguntas_app_service.py:3:from dominio.banco_preguntas.contenido_docente import ContenidoPregunta, validar_contenido
+aplicacion/servicios/autoria_preguntas_app_service.py:4:from dominio.banco_preguntas.i_autoria_preguntas_repositorio import IAutoriaPreguntasRepositorio
+aplicacion/servicios/calculo_resultado_app_service.py:2:from dominio.evaluacion.i_calculo_repositorio import ICalculoRepositorio
+aplicacion/servicios/cuenta_usuario_app_service.py:2:from aplicacion.puertos.i_protector_credenciales import IProtectorCredenciales
+aplicacion/servicios/cuenta_usuario_app_service.py:3:from dominio.identidad_acceso.i_cuenta_repositorio import ICuentaRepositorio
+aplicacion/servicios/diseno_examen_app_service.py:6:from dominio.banco_preguntas.letra import LETRAS
+aplicacion/servicios/diseno_examen_app_service.py:7:from dominio.diseno_evaluaciones.examen import CODIGOS_VERSION
+aplicacion/servicios/diseno_examen_app_service.py:8:from dominio.diseno_evaluaciones.i_diseno_examen_repositorio import IDisenoExamenRepositorio
+aplicacion/servicios/estudiante_app_service.py:2:from dominio.organizacion_academica.estudiante import Estudiante
+aplicacion/servicios/estudiante_app_service.py:3:from dominio.organizacion_academica.i_estudiante_repositorio import IEstudianteRepositorio
+aplicacion/servicios/gestion_usuarios_app_service.py:2:from aplicacion.puertos.i_protector_credenciales import IProtectorCredenciales
+aplicacion/servicios/gestion_usuarios_app_service.py:3:from dominio.identidad_acceso.autorizacion import Autorizacion
+aplicacion/servicios/gestion_usuarios_app_service.py:4:from dominio.identidad_acceso.i_gestion_usuarios_repositorio import IGestionUsuariosRepositorio
+aplicacion/servicios/gestion_usuarios_app_service.py:5:from dominio.identidad_acceso.politica_contrasena import cumple_longitud, validar_contrasena
+aplicacion/servicios/importacion_cartillas_app_service.py:6:from aplicacion.puertos.i_cargas_omr import ICargasOMR
+aplicacion/servicios/importacion_cartillas_app_service.py:7:from aplicacion.puertos.i_lector_cartillas import ILectorCartillas
+aplicacion/servicios/importacion_cartillas_app_service.py:8:from aplicacion.puertos.i_preparador_cartillas import IPreparadorCartillas
+aplicacion/servicios/importacion_cartillas_app_service.py:9:from dominio.evaluacion.estado_entrada import ESTADOS_FILTRABLES, EstadoEntrada
+aplicacion/servicios/importacion_cartillas_app_service.py:10:from dominio.evaluacion.identificacion_cartilla import decodificar_lectura, identificar_cartilla
+aplicacion/servicios/organizacion_app_service.py:2:from dominio.organizacion_academica.i_organizacion_repositorio import IOrganizacionRepositorio
+aplicacion/servicios/organizacion_app_service.py:3:from dominio.organizacion_academica.reglas_organizacion import identificador, validar_datos, validar_estado, validar_tipo
+aplicacion/servicios/panel_pendientes_app_service.py:2:from aplicacion.puertos.i_panel_pendientes import IPanelPendientes
+aplicacion/servicios/pregunta_app_service.py:2:from dominio.banco_preguntas.estado_pregunta import EstadoPregunta
+aplicacion/servicios/pregunta_app_service.py:3:from dominio.banco_preguntas.i_pregunta_repositorio import IPreguntaRepositorio
+aplicacion/servicios/pregunta_app_service.py:4:from dominio.banco_preguntas.pregunta import Pregunta
+aplicacion/servicios/publicacion_examen_app_service.py:2:from dominio.publicacion_ranking.i_publicacion_repositorio import IPublicacionRepositorio
+aplicacion/servicios/resultados_estudiante_app_service.py:2:from dominio.publicacion_ranking.i_publicacion_repositorio import IResultadosEstudianteRepositorio
+aplicacion/servicios/revision_lecturas_app_service.py:2:from dominio.banco_preguntas.letra import LETRAS
+aplicacion/servicios/revision_lecturas_app_service.py:3:from dominio.evaluacion.estado_respuesta import EstadoRespuesta
+aplicacion/servicios/revision_lecturas_app_service.py:4:from dominio.evaluacion.i_revision_lecturas_repositorio import IRevisionLecturasRepositorio
+aplicacion/servicios/simulacro_app_service.py:4:from dominio.diseno_evaluaciones.estado_examen import ESTADOS_CONFIGURABLES
+aplicacion/servicios/simulacro_app_service.py:5:from dominio.diseno_evaluaciones.i_examen_repositorio import IExamenRepositorio
+aplicacion/servicios/simulacro_app_service.py:6:from dominio.diseno_evaluaciones.i_simulacro_repositorio import ISimulacroRepositorio
+aplicacion/servicios/simulacro_app_service.py:7:from dominio.diseno_evaluaciones.simulacro import validar_nombre
+infraestructura/archivos/imagenes_preguntas.py:7:from infraestructura.archivos import validador_imagenes
+infraestructura/archivos/preparador_cartillas.py:8:from infraestructura.archivos import validador_imagenes
+infraestructura/persistencia/repositories/calculo_resultados_repositorio.py:4:from dominio.diseno_evaluaciones.conjunto_calificacion import ConjuntoCalificacion
+infraestructura/persistencia/repositories/calculo_resultados_repositorio.py:5:from dominio.diseno_evaluaciones.estado_examen import ESTADOS_CON_CLAVE
+infraestructura/persistencia/repositories/calculo_resultados_repositorio.py:6:from dominio.evaluacion.calificador_resultados import calificar
+infraestructura/persistencia/repositories/cargas_omr_repositorio.py:6:from dominio.evaluacion.estado_entrada import ESTADOS_REINTENTABLES, EstadoEntrada
+infraestructura/persistencia/repositories/cargas_omr_repositorio.py:7:from dominio.evaluacion.identificacion_cartilla import decodificar_lectura, identificar_cartilla
+infraestructura/persistencia/repositories/cargas_omr_repositorio.py:8:from dominio.evaluacion.participacion import Participacion
+infraestructura/persistencia/repositories/cargas_omr_repositorio.py:9:from infraestructura.persistencia.repositories.repositorio_sql import RepositorioSQL
+infraestructura/persistencia/repositories/diseno_examen_repositorio.py:6:from dominio.diseno_evaluaciones.examen import Examen
+infraestructura/persistencia/repositories/diseno_examen_repositorio.py:7:from dominio.diseno_evaluaciones.validador_examen import ValidadorExamen
+infraestructura/persistencia/repositories/estudiante_orm_repositorio.py:4:from dominio.organizacion_academica.asignacion_academica import AsignacionAcademica
+infraestructura/persistencia/repositories/estudiante_orm_repositorio.py:5:from dominio.organizacion_academica.estado_registro import EstadoRegistro
+infraestructura/persistencia/repositories/examen_orm_repositorio.py:4:from dominio.diseno_evaluaciones.estado_examen import ESTADOS_CONFIGURABLES
+infraestructura/persistencia/repositories/examen_orm_repositorio.py:5:from dominio.diseno_evaluaciones.estado_simulacro import EstadoSimulacro
+infraestructura/persistencia/repositories/examen_orm_repositorio.py:6:from infraestructura.persistencia.repositories.simulacro_orm_repositorio import SQL_INSERTAR_EXAMEN
+infraestructura/persistencia/repositories/gestion_usuarios_repositorio.py:4:from dominio.identidad_acceso.autorizacion import Autorizacion
+infraestructura/persistencia/repositories/gestion_usuarios_repositorio.py:5:from dominio.identidad_acceso.rol import ROLES_CON_PERFIL, Rol
+infraestructura/persistencia/repositories/organizacion_repositorio.py:3:from dominio.organizacion_academica.reglas_organizacion import validar_transicion_estado
+infraestructura/persistencia/repositories/preguntas_docente_repositorio.py:4:from dominio.banco_preguntas.estado_pregunta import EstadoPregunta
+infraestructura/persistencia/repositories/pregunta_orm_repositorio.py:4:from dominio.banco_preguntas.estado_pregunta import EstadoPregunta
+infraestructura/persistencia/repositories/pregunta_orm_repositorio.py:5:from dominio.banco_preguntas.pregunta import MENSAJE_VERSION_CAMBIADA
+infraestructura/persistencia/repositories/publicacion_examen_orm_repositorio.py:6:from infraestructura.persistencia.repositories.repositorio_sql import RepositorioSQL
+infraestructura/persistencia/repositories/resultados_estudiante_repositorio.py:2:from infraestructura.persistencia.repositories.repositorio_sql import RepositorioSQL
+infraestructura/persistencia/repositories/revision_lecturas_repositorio.py:4:from dominio.evaluacion.estado_cartilla import ESTADOS_CERRADOS
+infraestructura/persistencia/repositories/revision_lecturas_repositorio.py:5:from infraestructura.persistencia.repositories.repositorio_sql import RepositorioSQL
+infraestructura/persistencia/repositories/simulacro_orm_repositorio.py:4:from dominio.diseno_evaluaciones.estado_simulacro import EstadoSimulacro
+infraestructura/vision/lector_burbujas_opencv.py:6:from infraestructura.vision.addison_omr import RECURSOS_PLANTILLA, VERSION, procesar
+presentacion/controllers/rutas_banco_preguntas.py:7:from presentacion.controllers.soporte_web import (ROL_COORDINADOR, ROL_DOCENTE, Ruta, enviar_imagen_privada, pagina,
+presentacion/controllers/rutas_diseno.py:5:from aplicacion.servicios.diseno_examen_app_service import MAX_BYTES_CSV_CLAVE, respuestas_desde_csv
+presentacion/controllers/rutas_diseno.py:6:from presentacion.controllers.soporte_web import (ETAPAS_EXAMEN, ROL_COORDINADOR, Ruta, pagina, registrar_vistas,
+presentacion/controllers/rutas_evaluacion.py:7:from dominio.evaluacion.identificacion_cartilla import decodificar_lectura
+presentacion/controllers/rutas_evaluacion.py:8:from presentacion.controllers.soporte_web import (ROL_COORDINADOR, Ruta, enviar_imagen_privada, es_carga_por_lotes,
+presentacion/controllers/rutas_identidad.py:5:from dominio.identidad_acceso.limitador_intentos import LimitadorIntentos
+presentacion/controllers/rutas_identidad.py:6:from dominio.identidad_acceso.rol import ROLES_CON_PANEL, Rol
+presentacion/controllers/rutas_identidad.py:7:from presentacion.controllers.soporte_web import ROL_COORDINADOR, Ruta, pagina, registrar_vistas
+presentacion/controllers/rutas_organizacion.py:5:from presentacion.controllers.soporte_web import ROL_COORDINADOR, Ruta, pagina, registrar_vistas
+presentacion/controllers/rutas_publicacion.py:5:from presentacion.controllers.exportacion import respuesta_csv, respuesta_xlsx
+presentacion/controllers/rutas_publicacion.py:6:from presentacion.controllers.soporte_web import (ROL_COORDINADOR, ROL_DIRECTOR, ROL_ESTUDIANTE, Ruta, pagina,
+presentacion/controllers/rutas_web.py:4:from dominio.identidad_acceso.autorizacion import Autorizacion
+presentacion/controllers/rutas_web.py:5:from presentacion.controllers import (rutas_banco_preguntas, rutas_diseno, rutas_evaluacion, rutas_identidad,
+presentacion/controllers/rutas_web.py:7:from presentacion.controllers.soporte_web import ETAPAS_EXAMEN, crear_proteger
+presentacion/controllers/soporte_web.py:10:from dominio.identidad_acceso.autorizacion import Autorizacion
+presentacion/controllers/soporte_web.py:11:from infraestructura.archivos.validador_imagenes import tipo_mime_por_firma
