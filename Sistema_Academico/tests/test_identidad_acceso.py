@@ -77,7 +77,7 @@ class AccesoFalso:
 def test_login_se_bloquea_tras_cinco_fallos(monkeypatch):
     monkeypatch.delenv('SISTEMA_DATABASE_URL', raising=False)
     acceso = AccesoFalso()
-    app = crear_app(servicio_prueba=acceso)
+    app = crear_app(servicio_prueba=acceso, interfaz_clasica=True)
     app.config.update(WTF_CSRF_ENABLED=False)
     cliente = app.test_client()
     codigos = [cliente.post('/', data={'usuario': 'ana', 'contrasena': 'x'}).status_code for _ in range(6)]

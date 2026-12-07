@@ -4,6 +4,11 @@ Aplicación Flask con MySQL organizada como **monolito modular**: un paquete por
 uno con sus capas internas (`dominio`, `aplicacion`, `infraestructura`, `presentacion`). El programa está en la carpeta
 `Sistema_Academico`.
 
+El portal de HTML y JavaScript en `/` consume la API REST de los seis módulos. Flask publica el contrato OpenAPI
+en [`/api/v1/openapi.json`](http://127.0.0.1:5000/api/v1/openapi.json). Cada operación declara el rol autorizado,
+los parámetros, el cuerpo y la respuesta. Los paneles de coordinador, director, docente y estudiante usan ese contrato.
+Las cuentas con varios roles pueden elegir su perfil al ingresar.
+
 ## Estructura
 
 | Paquete | Contenido |
@@ -37,8 +42,8 @@ Un módulo solo usa otro a través de su `api.py`. Estas reglas se verifican en 
    |---|---|---|
    | `SISTEMA_MYSQL_PASSWORD` | Contraseña de MySQL | (obligatoria o `mysql_clave.local`) |
    | `SISTEMA_MYSQL_USER` / `SISTEMA_MYSQL_HOST` / `SISTEMA_MYSQL_PORT` / `SISTEMA_MYSQL_DB` | Conexión | `root` / `localhost` / `3306` / `sistema_evaluacion` |
-   | `SISTEMA_SECRET_KEY` | Clave de sesión de Flask | Temporal (se pierde al reiniciar; defínela siempre en producción) |
-   | `SISTEMA_COOKIE_SECURE` | `1` para enviar la cookie de sesión solo por HTTPS | desactivado |
+   | `SISTEMA_SECRET_KEY` | Clave de firma JWT, común a los procesos del backend. Usa al menos 32 bytes aleatorios | Temporal por proceso |
+   | `SISTEMA_COOKIE_SECURE` | Cookie segura de la interfaz clásica opcional | desactivado |
    | `SISTEMA_DATABASE_URL` | URL completa de SQLAlchemy (alternativa a las anteriores al usar `app.py`) | — |
 
 4. Inicia la aplicación y abre http://127.0.0.1:5000/:
@@ -54,6 +59,48 @@ Un módulo solo usa otro a través de su `api.py`. Estas reglas se verifican en 
 cd Sistema_Academico
 ..\.venv\Scripts\python.exe -m pytest tests
 ```
+
+### Pruebas de aceptación del laboratorio
+
+Desde la raíz del repositorio, instala las dependencias de desarrollo como indica el apartado anterior.
+Para el recorrido completo se necesitan MySQL 8 con permisos para crear un esquema temporal, Chrome y Newman 6
+o Node.js con npm. El ejecutor utiliza la configuración local de MySQL indicada arriba.
+
+```powershell
+.\.venv\Scripts\python.exe aceptacion\ejecutar.py
+```
+
+El ejecutor prepara cuentas y exámenes de prueba, arranca la aplicación en un puerto local libre, ejecuta
+las seis colecciones Postman mediante Newman y abre Chrome en modo headless para Selenium. Al terminar
+retira el esquema y los archivos de esa ejecución. Se puede elegir `--solo postman`, `--solo selenium`
+o una colección individual, por ejemplo `--solo postman --coleccion 03`.
+
+Para ejecutar las solicitudes desde el workspace de **Postman Desktop**, inicia el mismo entorno de prueba
+en modo interactivo.
+
+```powershell
+.\.venv\Scripts\python.exe aceptacion\ejecutar.py --solo servidor
+```
+
+1. En tu workspace, importa las seis colecciones desde `postman/colecciones/` y el archivo de entorno temporal
+   que el comando muestra en la terminal. Selecciona ese entorno antes de enviar solicitudes.
+2. Configura la raíz del repositorio como directorio de trabajo de Postman para que pueda leer la imagen de
+   cartilla y el CSV. Ejecuta las carpetas de cada colección en orden. La primera solicitud obtiene el JWT
+   y las siguientes usan los identificadores creados o preparados por la prueba.
+3. Pulsa Entrar en la terminal al terminar. Inicia otro entorno para repetir los escenarios que validan o publican
+   calificaciones. `postman/entornos/local.postman_environment.json` sirve como plantilla para otra instalación.
+
+Los casos se especifican con **Dado, Cuando y Entonces**. El informe incluye la primera ejecución fallida y la
+verificación posterior. [Escenarios BDD](aceptacion/ESCENARIOS.md) · [Resultados de ejecución](aceptacion/RESULTADOS.md)
+
+### Autenticación de clientes
+
+Envía un objeto JSON con `usuario` y `contrasena` a `POST /api/v1/auth/token`. Un ingreso válido devuelve
+`access_token`, `token_type`, `expires_in` y el perfil de la cuenta. Envía el token en `Authorization: Bearer <token>`.
+El JWT dura 30 minutos. El backend comprueba la cuenta activa y sus roles vigentes en cada operación protegida.
+El portal guarda el token en la pestaña y lo elimina al salir. Un token ya emitido sigue sujeto a su vencimiento
+y al estado de la cuenta. Las rutas clásicas siguen disponibles para la regresión mediante
+`crear_app(interfaz_clasica=True)`. El arranque normal con `run.py` abre el portal REST.
 
 ## Datos privados y credenciales
 

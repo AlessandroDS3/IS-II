@@ -1,0 +1,627 @@
+{
+  "info": {
+    "name": "Organización académica",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión como coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de coordinador. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{coordinador}}\",\n  \"contrasena\": \"{{clave_coordinador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar matrícula",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes",
+            "description": "Dado un código de estudiante nuevo. Cuando envío POST /estudiantes. Entonces recibo HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo}}\",\n  \"nombres\": \"Ada\",\n  \"apellidos\": \"Prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('codigo', 'bdd_' + pm.variables.replaceIn('{{$randomUUID}}').slice(0, 12));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Registrar matrícula · HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Identificador positivo\", () => pm.expect(pm.response.json().id > 0).to.be.true);",
+                  "pm.collectionVariables.set('alumno', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar matrícula duplicada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes",
+            "description": "Dado un código ya matriculado. Cuando envío POST /estudiantes. Entonces recibo HTTP 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo}}\",\n  \"nombres\": \"Ada\",\n  \"apellidos\": \"Prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar matrícula duplicada · HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar los nombres del estudiante",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes/{{alumno}}",
+            "description": "Dado el estudiante recién matriculado. Cuando envío PUT /estudiantes/{{alumno}}. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo}}\",\n  \"nombres\": \"Ana\",\n  \"apellidos\": \"Prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Editar los nombres del estudiante · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar edición de la ficha",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes/{{alumno}}",
+            "description": "Dado la matrícula editada. Cuando envío GET /estudiantes/{{alumno}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Confirmar edición de la ficha · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La ficha contiene el nombre actualizado\", () => pm.expect(pm.response.json().estudiante.nombres === 'Ana').to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar grupos y áreas disponibles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes/{{alumno}}/asignaciones",
+            "description": "Dado un estudiante con matrícula activa. Cuando envío GET /estudiantes/{{alumno}}/asignaciones. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar grupos y áreas disponibles · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve opciones de área y de grupo\", () => pm.expect(Array.isArray(pm.response.json().opciones_areas) && Array.isArray(pm.response.json().opciones_grupos)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar asignación sin fecha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes/{{alumno}}/asignaciones",
+            "description": "Dado una matrícula sin fecha de inicio de asignación. Cuando envío POST /estudiantes/{{alumno}}/asignaciones. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grupo\": 1,\n  \"area\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar asignación sin fecha · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar vínculo con usuario inexistente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes/{{alumno}}/cuenta",
+            "description": "Dado un nombre de usuario inexistente. Cuando envío PUT /estudiantes/{{alumno}}/cuenta. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"bdd_ausente_{{$randomUUID}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar vínculo con usuario inexistente · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactivar estudiante",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes/{{alumno}}/estado",
+            "description": "Dado un estudiante activo recién matriculado. Cuando envío PUT /estudiantes/{{alumno}}/estado. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"INACTIVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Desactivar estudiante · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Organización de catálogos",
+      "item": [
+        {
+          "name": "Crear un área académica",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalogos",
+            "description": "Dado un código y nombre de área nuevos. Cuando envío POST /catalogos. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"areas\",\n  \"nombre\": \"{{areaNueva}}\",\n  \"codigo\": \"{{areaNueva}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('areaNueva', 'bdd_' + pm.variables.replaceIn('{{$randomUUID}}').slice(0, 12));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Crear un área académica · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Localizar área por código",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalogos",
+            "description": "Dado el área creada por el coordinador. Cuando envío GET /catalogos. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Localizar área por código · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El área figura en el catálogo\", () => pm.expect(pm.response.json().catalogos.areas.some(a => a.codigo === pm.collectionVariables.get('areaNueva'))).to.be.true);",
+                  "pm.collectionVariables.set('idAreaNueva', pm.response.json().catalogos.areas.find(a => a.codigo === pm.collectionVariables.get('areaNueva')).id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar área académica",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalogos/{{idAreaNueva}}",
+            "description": "Dado el área de prueba registrada. Cuando envío PUT /catalogos/{{idAreaNueva}}. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"areas\",\n  \"codigo\": \"{{areaNueva}}\",\n  \"nombre\": \"Área {{areaNueva}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Editar área académica · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactivar área académica",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/catalogos/{{idAreaNueva}}/estado",
+            "description": "Dado el área de prueba editada. Cuando envío PUT /catalogos/{{idAreaNueva}}/estado. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"areas\",\n  \"estado\": \"INACTIVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Desactivar área académica · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar una materia sin docente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/asignaciones-docentes",
+            "description": "Dado una asignación sin identificador de docente. Cuando envío PUT /asignaciones-docentes. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"materia\": 1,\n  \"accion\": \"asignar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar una materia sin docente · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Matrícula de estudiantes",
+      "item": [
+        {
+          "name": "Matrícula de estudiantes con acceso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/estudiantes",
+            "description": "Dado un coordinador autenticado. Cuando envío GET /estudiantes. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Matrícula de estudiantes con acceso · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve estudiantes', () => pm.expect(pm.response.json().estudiantes).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitar datos sin autenticación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/estudiantes",
+            "description": "Dado una petición sin token. Cuando envío GET /estudiantes. Entonces recibo HTTP 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitar datos sin autenticación · HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

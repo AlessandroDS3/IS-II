@@ -38,6 +38,7 @@ class GestionUsuariosRepositorio:
             id_usuario = c.execute(text("INSERT INTO usuarios(username,password_hash,nombres,apellidos,estado) VALUES (:username,:clave,:nombres,:apellidos,'ACTIVO')"), {**datos, 'clave': hash_clave}).lastrowid
             self._asignar_roles(c, id_usuario, roles)
             self._sincronizar_perfiles(c, id_usuario, roles)
+            return id_usuario
 
     def estado(self, id_usuario, estado, director):
         with self.motor.begin() as c:

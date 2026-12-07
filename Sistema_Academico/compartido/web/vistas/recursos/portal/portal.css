@@ -1,0 +1,27 @@
+:root{font:16px/1.45 "Segoe UI",Arial,sans-serif;color:#1d3038;background:#f3f6f6;color-scheme:light;--verde:#11614e;--borde:#c6d3d1}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+header{background:#112f34;color:white;min-height:4rem;display:flex;align-items:center;justify-content:space-between;padding:.8rem clamp(1rem,5vw,5rem);gap:1rem}
+.marca{font-weight:650;font-size:1.15rem}.marca span{color:#74c6a8;margin:0 .35rem}
+h1,h2,h3{line-height:1.2;margin:0 0 1rem}h1{font-size:clamp(1.65rem,4vw,2.45rem);letter-spacing:-.04em}h2{font-size:1.15rem}h3{font-size:1rem}
+#acceso,#perfiles{display:grid;place-items:center;min-height:70vh;padding:1rem}
+#cambiar-perfil{color:white;margin:0 .6rem}#enlaces-perfil a{color:var(--verde);padding:.4rem 0}
+.tarjeta{padding:clamp(1rem,3vw,2rem);background:white;border:1px solid var(--borde);border-radius:.75rem}
+#login{width:min(100%,26rem);display:grid;gap:1.1rem}
+label,legend{font-weight:600;font-size:.95rem}label{display:grid;gap:.35rem}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;border:1px solid #91a4a2;border-radius:.4rem;background:white;color:inherit;padding:.6rem .7rem;min-width:0}
+select[multiple]{min-height:5.5rem}button{background:var(--verde);color:white;border:1px solid transparent;border-radius:.4rem;padding:.58rem 1rem;font-weight:600;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}button.secundario{background:white;color:#174c45;border-color:var(--borde)}
+:focus-visible{outline:3px solid #dd9c26;outline-offset:2px}
+#portal{max-width:100rem;margin:auto;display:grid;grid-template-columns:minmax(12rem,16rem) minmax(0,1fr);gap:clamp(1.5rem,4vw,4rem);padding:2rem clamp(1rem,5vw,5rem)}
+aside{align-self:start}nav{display:grid;gap:.35rem}nav button{text-align:left;background:transparent;color:#25484a}nav button[aria-current="page"]{background:#d9ece4;color:#12483b}
+#trabajo{min-width:0}#operacion{margin:.3rem 0 1rem;max-width:34rem}
+#formulario{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;align-items:end}
+#formulario button[type=submit]{justify-self:start}
+fieldset{min-width:0;border:1px solid var(--borde);border-radius:.4rem;padding:.65rem}.par{display:flex;gap:.3rem;margin-bottom:.4rem}
+#resultado{margin-top:1.35rem}#resultado section{margin:1rem 0}.tabla{overflow:auto;max-height:32rem;border:1px solid var(--borde);border-radius:.4rem;background:white}
+table{border-collapse:collapse;width:100%;font-size:.91rem}td,th{padding:.55rem .7rem;text-align:left;border-bottom:1px solid #e0e7e5;vertical-align:top}th{background:#e4efea;position:sticky;top:0}td{max-width:32rem;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.45rem 1rem}dt{font-weight:600}dd{margin:0}summary{cursor:pointer;color:var(--verde)}
+#mensaje:not(:empty){position:fixed;bottom:1rem;right:1rem;padding:.75rem 1rem;background:#193e40;color:white;border-radius:.45rem;max-width:min(32rem,92vw);box-shadow:0 3px 10px #0002}#mensaje.error{background:#852f34}
+@media(max-width:700px){#portal{grid-template-columns:1fr;gap:1.2rem;padding-top:1rem}nav{display:flex;flex-wrap:wrap;gap:.15rem}nav button{padding:.4rem .55rem}#nombre{display:none}}

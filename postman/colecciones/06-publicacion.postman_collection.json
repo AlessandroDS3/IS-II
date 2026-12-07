@@ -1,0 +1,523 @@
+{
+  "info": {
+    "name": "Publicación y ranking",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión como coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de coordinador. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{coordinador}}\",\n  \"contrasena\": \"{{clave_coordinador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar sesión como director",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de director. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{director}}\",\n  \"contrasena\": \"{{clave_director}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como director · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('dirToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar sesión como estudiante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de estudiante. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{estudiante}}\",\n  \"contrasena\": \"{{clave_estudiante}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como estudiante · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('estToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ranking publicado",
+      "item": [
+        {
+          "name": "Ranking publicado con acceso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/ranking",
+            "description": "Dado un coordinador autenticado. Cuando envío GET /ranking. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ranking publicado con acceso · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve ranking', () => pm.expect(pm.response.json().ranking).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitar datos sin autenticación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/ranking",
+            "description": "Dado una petición sin token. Cuando envío GET /ranking. Entonces recibo HTTP 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitar datos sin autenticación · HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Publicación de resultados",
+      "item": [
+        {
+          "name": "Rechazar publicación prematura",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{bancoId}}/publicacion",
+            "description": "Dado un examen sin cartillas vigentes revisadas. Cuando envío POST /examenes/{{bancoId}}/publicacion. Entonces recibo HTTP 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar publicación prematura · HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publicar calificaciones revisadas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{examenPublicar}}/publicacion",
+            "description": "Dado un examen con su cartilla validada y resultado revisado. Cuando envío POST /examenes/{{examenPublicar}}/publicacion. Entonces recibo HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Publicar calificaciones revisadas · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar la primera posición",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/ranking?examen={{examenPublicar}}",
+            "description": "Dado el examen de prueba publicado. Cuando envío GET /ranking?examen={{examenPublicar}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar la primera posición · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El estudiante publicado ocupa el primer lugar\", () => pm.expect(Number(pm.response.json().ranking[0].posicion) === 1 && Number(pm.response.json().ranking[0].puntaje) === 100).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exportar ranking CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{examenPublicar}}/ranking.csv",
+            "description": "Dado un ranking publicado. Cuando envío GET /examenes/{{examenPublicar}}/ranking.csv. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Exportar ranking CSV · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El archivo contiene la cabecera y el estudiante\", () => pm.expect(pm.response.text().includes('Posición') && pm.response.text().trim().split('\\n').length > 1).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exportar ranking Excel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{examenPublicar}}/ranking.xlsx",
+            "description": "Dado un ranking publicado. Cuando envío GET /examenes/{{examenPublicar}}/ranking.xlsx. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Exportar ranking Excel · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La descarga es un libro Excel\", () => pm.expect(pm.response.headers.get('Content-Type').includes('spreadsheetml.sheet')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Estadísticas de dirección",
+      "item": [
+        {
+          "name": "Consultar indicadores institucionales",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dirToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/direccion/estadisticas",
+            "description": "Dado una directora autenticada y un examen publicado. Cuando envío GET /direccion/estadisticas. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar indicadores institucionales · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El resumen incluye al estudiante publicado\", () => pm.expect(pm.response.json().resumen.estudiantes >= 1).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exportar informe de dirección",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dirToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/direccion/reporte.csv",
+            "description": "Dado la cuenta con rol director. Cuando envío GET /direccion/reporte.csv. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Exportar informe de dirección · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El informe contiene su cabecera\", () => pm.expect(pm.response.text().includes('Participantes')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restringir estadísticas al director",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/direccion/estadisticas",
+            "description": "Dado un coordinador sin rol director. Cuando envío GET /direccion/estadisticas. Entonces recibo HTTP 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Restringir estadísticas al director · HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Consulta personal de resultados",
+      "item": [
+        {
+          "name": "Consultar resultados propios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{estToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/mis-resultados",
+            "description": "Dado un estudiante vinculado a la calificación publicada. Cuando envío GET /mis-resultados. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar resultados propios · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La calificación aparece en la cuenta del estudiante\", () => pm.expect(pm.response.json().resultados.some(r => r.id_resultado === Number(pm.environment.get('resultadoPublicar')))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar detalle personal publicado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{estToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/mis-resultados/{{resultadoPublicar}}",
+            "description": "Dado el estudiante propietario del resultado. Cuando envío GET /mis-resultados/{{resultadoPublicar}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar detalle personal publicado · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Se devuelve la respuesta de la única pregunta\", () => pm.expect(pm.response.json().detalle.length === 1).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar consulta de un resultado no visible",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{estToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/mis-resultados/2147483647",
+            "description": "Dado un resultado inexistente para este estudiante. Cuando envío GET /mis-resultados/2147483647. Entonces recibo HTTP 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar consulta de un resultado no visible · HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

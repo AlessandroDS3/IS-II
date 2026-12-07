@@ -45,7 +45,7 @@ class SimulacroAppService:
         areas = self._validar_areas(datos.get('areas', []))
         if ciclo <= 0:
             raise ValueError('Selecciona un ciclo válido.')
-        self.simulacros.crear_simulacro({'nombre': nombre, 'fecha': fecha, 'ciclo': ciclo, 'areas': areas}, usuario_id)
+        return self.simulacros.crear_simulacro({'nombre': nombre, 'fecha': fecha, 'ciclo': ciclo, 'areas': areas}, usuario_id)
 
     def agregar_areas(self, simulacro, valores, usuario_id):
         simulacro = _entero_positivo(simulacro, MSG_EXAMEN_INVALIDO)

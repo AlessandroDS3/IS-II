@@ -27,6 +27,7 @@ class SimulacroORMRepositorio:
             self._validar_areas(c, datos['areas'])
             simulacro = c.execute(text("INSERT INTO simulacros(id_ciclo,nombre,fecha,creado_por) VALUES (:ciclo,:nombre,:fecha,:usuario)"), {**datos, 'usuario': usuario_id}).lastrowid
             self._insertar_examenes(c, simulacro, datos['nombre'], datos['fecha'], datos['areas'], usuario_id)
+            return simulacro
 
     def agregar_areas(self, simulacro, areas, usuario_id):
         with self.motor.begin() as c:

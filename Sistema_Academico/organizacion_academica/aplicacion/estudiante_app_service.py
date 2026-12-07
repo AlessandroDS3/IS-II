@@ -8,7 +8,7 @@ class EstudianteAppService:
         self.repositorio = repositorio
 
     def registrar_estudiante(self, datos):
-        self.repositorio.guardar(Estudiante.validar_datos(datos))
+        return self.repositorio.guardar(Estudiante.validar_datos(datos))
 
     def listar(self, busqueda=''):
         return self.repositorio.listar({'busqueda': busqueda.strip()})

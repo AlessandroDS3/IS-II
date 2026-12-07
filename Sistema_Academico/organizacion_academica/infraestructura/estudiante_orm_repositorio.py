@@ -16,7 +16,8 @@ class EstudianteORMRepositorio:
 
     def guardar(self, estudiante):
         with self.motor.begin() as conexion:
-            conexion.execute(text('INSERT INTO estudiantes (codigo_estudiante, nombres, apellidos, dni, email, telefono) VALUES (:codigo, :nombres, :apellidos, :dni, :email, :telefono)'), estudiante)
+            resultado = conexion.execute(text('INSERT INTO estudiantes (codigo_estudiante, nombres, apellidos, dni, email, telefono) VALUES (:codigo, :nombres, :apellidos, :dni, :email, :telefono)'), estudiante)
+            return resultado.lastrowid
 
     def buscar_por_id(self, id_estudiante):
         with self.motor.connect() as conexion:

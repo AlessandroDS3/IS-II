@@ -21,7 +21,7 @@ class GestionUsuariosAppService:
             raise ValueError('Complete usuario, nombres y apellidos, seleccione roles y use una contraseña de al menos 8 caracteres.')
         validar_contrasena(clave)
         Autorizacion.validar_roles(roles, director)
-        self.repositorio.crear(datos, self.protector.generar_hash(clave), roles)
+        return self.repositorio.crear(datos, self.protector.generar_hash(clave), roles)
 
     def cambiar_estado(self, id_usuario, estado, director):
         if estado not in ESTADOS_CUENTA:

@@ -1,0 +1,406 @@
+{
+  "info": {
+    "name": "Identidad y acceso",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión como coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de coordinador. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{coordinador}}\",\n  \"contrasena\": \"{{clave_coordinador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar credenciales incorrectas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una contraseña inválida. Cuando envío POST /auth/token. Entonces recibo HTTP 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"bdd_inexistente_{{$randomUUID}}\",\n  \"contrasena\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar credenciales incorrectas · HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gestión de usuarios",
+      "item": [
+        {
+          "name": "Crear usuario con éxito",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios",
+            "description": "Dado un coordinador y un nombre de usuario nuevo. Cuando envío POST /usuarios. Entonces recibo HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{alias}}\",\n  \"contrasena\": \"PruebaBdd5!\",\n  \"nombres\": \"Prueba\",\n  \"apellidos\": \"Aceptación\",\n  \"roles\": [\n    \"DOCENTE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('alias', 'bdd_' + pm.variables.replaceIn('{{$randomUUID}}').slice(0, 12));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Crear usuario con éxito · HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Entrega el ID de la cuenta creada', () => pm.expect(pm.response.json().id).to.be.a('number').and.above(0));",
+                  "pm.collectionVariables.set('cuentaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar usuario duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios",
+            "description": "Dado la misma cuenta creada en el escenario anterior. Cuando envío POST /usuarios. Entonces recibo HTTP 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{alias}}\",\n  \"contrasena\": \"PruebaBdd5!\",\n  \"nombres\": \"Prueba\",\n  \"apellidos\": \"Aceptación\",\n  \"roles\": [\n    \"DOCENTE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar usuario duplicado · HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verificar cuenta persistida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios",
+            "description": "Dado la cuenta registrada por el coordinador. Cuando envío GET /usuarios. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Verificar cuenta persistida · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La lista contiene el usuario creado', () => pm.expect(pm.response.json().usuarios.some(u => u.username === pm.collectionVariables.get('alias'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar los roles de la cuenta creada",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/{{cuentaId}}/roles",
+            "description": "Dado una cuenta docente creada por el coordinador. Cuando envío PUT /usuarios/{{cuentaId}}/roles. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\n    \"ESTUDIANTE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cambiar los roles de la cuenta creada · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Asignar un rol reservado requiere dirección",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/{{cuentaId}}/roles",
+            "description": "Dado una cuenta administrada por el coordinador. Cuando envío PUT /usuarios/{{cuentaId}}/roles. Entonces recibo HTTP 403.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\n    \"DIRECTOR\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Asignar un rol reservado requiere dirección · HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrar con la cuenta recién creada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado la cuenta activa con su nuevo rol. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{alias}}\",\n  \"contrasena\": \"PruebaBdd5!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Entrar con la cuenta recién creada · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Obtiene el rol estudiante\", () => pm.expect(pm.response.json().cuenta.roles.includes('ESTUDIANTE')).to.be.true);",
+                  "pm.collectionVariables.set('tokenTemporal', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactivar la cuenta de prueba",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/usuarios/{{cuentaId}}/estado",
+            "description": "Dado el ID de la cuenta creada. Cuando envío PUT /usuarios/{{cuentaId}}/estado. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"INACTIVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Desactivar la cuenta de prueba · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalidar acceso de la cuenta desactivada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTemporal}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/mis-resultados",
+            "description": "Dado un token emitido antes de la desactivación. Cuando envío GET /mis-resultados. Entonces recibo HTTP 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalidar acceso de la cuenta desactivada · HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

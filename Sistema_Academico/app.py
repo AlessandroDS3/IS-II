@@ -44,7 +44,7 @@ from publicacion_ranking.aplicacion.publicacion_examen_app_service import Public
 from publicacion_ranking.aplicacion.resultados_estudiante_app_service import ResultadosEstudianteAppService
 from publicacion_ranking.infraestructura.publicacion_examen_orm_repositorio import PublicacionExamenORMRepositorio
 from publicacion_ranking.infraestructura.resultados_estudiante_repositorio import ResultadosEstudianteRepositorio
-from rutas import registrar_rutas
+from rutas import registrar_api, registrar_rutas
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def _clave_secreta():
     clave = os.environ.get('SISTEMA_SECRET_KEY')
     if clave:
         return clave
-    logger.warning('SISTEMA_SECRET_KEY no está definida: se usa una clave temporal y las sesiones se perderán al reiniciar. '
+    logger.warning('SISTEMA_SECRET_KEY no está definida: se usa una clave temporal y los tokens vencerán al reiniciar. '
                    'Defínela en producción y cuando se usen varios procesos.')
     return secrets.token_hex(32)
 
@@ -89,11 +89,13 @@ def construir_servicios(motor, protector):
     )
 
 
-def crear_app(servicio_prueba=None, database_url=None):
+def crear_app(servicio_prueba=None, database_url=None, *, interfaz_clasica=False):
     """Crea la aplicación. database_url tiene prioridad sobre la variable SISTEMA_DATABASE_URL."""
     app = Flask(__name__, template_folder='compartido/web/vistas', static_folder='compartido/web/vistas/recursos', static_url_path='/recursos')
     app.secret_key = _clave_secreta()
-    CSRFProtect(app)
+    app.json.sort_keys = False
+    csrf = CSRFProtect(app)
+    app.config['DIRECTORIO_CARTILLAS'] = DATOS_PRIVADOS / 'cartillas'
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=_cookie_segura(),
                       MAX_CONTENT_LENGTH=MAX_SUBIDA_BYTES)
     url = database_url or os.environ.get('SISTEMA_DATABASE_URL')
@@ -101,7 +103,14 @@ def crear_app(servicio_prueba=None, database_url=None):
         servicios = construir_servicios(create_engine(url, pool_pre_ping=True), ProtectorCredencialesWerkzeug())
     else:
         servicios = ServiciosWeb(acceso=servicio_prueba)
-    registrar_rutas(app, servicios)
+    csrf.exempt(registrar_api(app, servicios))
+    if interfaz_clasica:
+        registrar_rutas(app, servicios)
+    else:
+        def inicio():
+            return app.send_static_file('portal/index.html')
+        for entrada in ('/', '/elegir-rol', '/coordinador', '/director', '/docente', '/estudiante'):
+            app.add_url_rule(entrada, 'inicio', inicio, methods=['GET'])
     return app
 
 

@@ -7,6 +7,7 @@ requires-python = ">=3.11,<3.14"
 dependencies = [
     "Flask>=3.0,<4",
     "Flask-WTF>=1.2,<2",
+    "PyJWT>=2.10,<3",
     "SQLAlchemy>=2.0,<3",
     "PyMySQL>=1.1,<2",
     "numpy>=1.26,<3",
@@ -33,6 +34,7 @@ exclude = ["**/__pycache__/**", "**/*.pyc", "**/*.local", "**/.env", "**/.env.*"
 [tool.poetry.group.test.dependencies]
 pytest = ">=8,<10"
 pytest-cov = ">=5,<8"
+selenium = ">=4.26,<5"
 
 [tool.pytest.ini_options]
 testpaths = ["Sistema_Academico/tests"]

@@ -1,0 +1,553 @@
+{
+  "info": {
+    "name": "Diseño de evaluaciones",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión como coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de coordinador. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{coordinador}}\",\n  \"contrasena\": \"{{clave_coordinador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Programar simulacro con un área",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/simulacros",
+            "description": "Dado un ciclo activo y un área seleccionada. Cuando envío POST /simulacros. Entonces recibo HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreSim}}\",\n  \"fecha\": \"2026-11-10\",\n  \"ciclo\": \"{{cicloId}}\",\n  \"areas\": [\n    \"{{areaId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nombreSim', 'bdd_' + pm.variables.replaceIn('{{$randomUUID}}').slice(0, 12));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Programar simulacro con un área · HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Se genera el ID del simulacro\", () => pm.expect(pm.response.json().id > 0).to.be.true);",
+                  "pm.collectionVariables.set('sim', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar una fecha inválida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/simulacros",
+            "description": "Dado una fecha que no corresponde a un día de calendario. Cuando envío POST /simulacros. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Simulacro BDD\",\n  \"fecha\": \"2026-02-30\",\n  \"ciclo\": \"{{cicloId}}\",\n  \"areas\": [\n    \"{{areaId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar una fecha inválida · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar la misma área dos veces",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/simulacros/{{sim}}/areas",
+            "description": "Dado un simulacro ya asociado al área. Cuando envío POST /simulacros/{{sim}}/areas. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"areas\": [\n    \"{{areaId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar la misma área dos veces · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Localizar el examen generado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/simulacros/{{sim}}",
+            "description": "Dado el simulacro recién creado. Cuando envío GET /simulacros/{{sim}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Localizar el examen generado · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El examen pertenece al simulacro\", () => pm.expect(pm.response.json().contexto.id_simulacro === Number(pm.collectionVariables.get('sim'))).to.be.true);",
+                  "pm.collectionVariables.set('ex', pm.response.json().contexto.id_examen);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Habilitar recepción de preguntas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{ex}}/recepcion",
+            "description": "Dado el examen recién creado en borrador. Cuando envío PUT /examenes/{{ex}}/recepcion. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accion\": \"habilitar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Habilitar recepción de preguntas · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar examen sin área",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes",
+            "description": "Dado una solicitud sin área académica. Cuando envío POST /examenes. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"BDD\",\n  \"fecha\": \"2026-11-10\",\n  \"simulacro\": \"{{sim}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar examen sin área · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Configuración y claves",
+      "item": [
+        {
+          "name": "Configurar examen con una pregunta aprobada",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{ex}}/configuracion",
+            "description": "Dado una versión de pregunta aprobada y una materia por 100 puntos. Cuando envío PUT /examenes/{{ex}}/configuracion. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preguntas\": [\n    \"{{preguntaVersion}}\"\n  ],\n  \"puntajes\": {\n    \"{{materiaId}}\": \"100\"\n  },\n  \"versiones\": [\n    \"A\"\n  ],\n  \"penalizacion\": \"0\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Configurar examen con una pregunta aprobada · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar el cuadernillo aprobado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{ex}}/configuracion",
+            "description": "Dado un examen configurado con una versión A. Cuando envío GET /examenes/{{ex}}/configuracion. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar el cuadernillo aprobado · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El examen está aprobado y tiene versión A\", () => pm.expect(pm.response.json().configuracion.actual.estado === 'APROBADO' && pm.response.json().configuracion.versiones[0].codigo_version === 'A').to.be.true);",
+                  "pm.collectionVariables.set('versionEx', pm.response.json().configuracion.versiones[0].id_version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar clave con letra fuera de rango",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/versiones/{{versionEx}}/claves",
+            "description": "Dado una clave con respuesta Z. Cuando envío POST /versiones/{{versionEx}}/claves. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuestas\": {\n    \"1\": \"Z\"\n  },\n  \"motivo\": \"Verificar validación\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar clave con letra fuera de rango · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar clave de la versión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/versiones/{{versionEx}}/claves",
+            "description": "Dado una pregunta y la letra A válida. Cuando envío POST /versiones/{{versionEx}}/claves. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuestas\": {\n    \"1\": \"A\"\n  },\n  \"motivo\": \"Confirmación de coordinación\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Confirmar clave de la versión · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Importar nueva revisión desde CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/versiones/{{versionEx}}/claves/csv",
+            "description": "Dado el archivo de una respuesta incluido en aceptacion. Cuando envío POST /versiones/{{versionEx}}/claves/csv. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "motivo",
+                  "value": "Revisión mediante CSV",
+                  "type": "text"
+                },
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "aceptacion/clave.csv"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Importar nueva revisión desde CSV · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Programación de simulacros",
+      "item": [
+        {
+          "name": "Programación de simulacros con acceso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/simulacros",
+            "description": "Dado un coordinador autenticado. Cuando envío GET /simulacros. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Programación de simulacros con acceso · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve simulacros', () => pm.expect(pm.response.json().simulacros).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitar datos sin autenticación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/simulacros",
+            "description": "Dado una petición sin token. Cuando envío GET /simulacros. Entonces recibo HTTP 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitar datos sin autenticación · HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

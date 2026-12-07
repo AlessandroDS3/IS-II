@@ -1,0 +1,852 @@
+{
+  "info": {
+    "name": "Evaluación",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión como coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de coordinador. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{coordinador}}\",\n  \"contrasena\": \"{{clave_coordinador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Revisión de lecturas",
+      "item": [
+        {
+          "name": "Revisión de lecturas con acceso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/lecturas",
+            "description": "Dado un coordinador autenticado. Cuando envío GET /lecturas. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Revisión de lecturas con acceso · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve lecturas', () => pm.expect(pm.response.json().lecturas).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitar datos sin autenticación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/lecturas",
+            "description": "Dado una petición sin token. Cuando envío GET /lecturas. Entonces recibo HTTP 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitar datos sin autenticación · HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Importación de cartillas",
+      "item": [
+        {
+          "name": "Consultar carga del examen",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas?examen={{examenEvaluar}}",
+            "description": "Dado el examen de prueba y su lectura controlada. Cuando envío GET /cargas?examen={{examenEvaluar}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar carga del examen · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La lectura está pendiente de revisar\", () => pm.expect(pm.response.json().entradas.some(e => e.id === Number(pm.environment.get('cargaEvaluar')) && e.estado === 'REVISAR')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Importar plantilla de cartilla",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas",
+            "description": "Dado un archivo PNG y un examen distinto al de la lectura controlada. Cuando envío POST /cargas. Entonces recibo HTTP 201.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "examen",
+                  "value": "{{bancoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "Sistema_Academico/evaluacion/infraestructura/vision/addison_omr/02_3_plantilla_maestra_sin_marcas.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Importar plantilla de cartilla · HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Se importa una página nueva\", () => pm.expect(pm.response.json().creadas === 1).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Omitir página duplicada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas",
+            "description": "Dado la misma plantilla ya importada en el examen. Cuando envío POST /cargas. Entonces recibo HTTP 201.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "examen",
+                  "value": "{{bancoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "Sistema_Academico/evaluacion/infraestructura/vision/addison_omr/02_3_plantilla_maestra_sin_marcas.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Omitir página duplicada · HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Se omite el duplicado\", () => pm.expect(pm.response.json().creadas === 0).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Localizar imagen importada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas?examen={{bancoId}}",
+            "description": "Dado la carga de plantilla realizada por el coordinador. Cuando envío GET /cargas?examen={{bancoId}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Localizar imagen importada · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Existe la entrada de la plantilla\", () => pm.expect(pm.response.json().entradas.length === 1).to.be.true);",
+                  "pm.collectionVariables.set('imagenCarga', pm.response.json().entradas[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar historial de la carga",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas/{{imagenCarga}}",
+            "description": "Dado el ID de una página recién importada. Cuando envío GET /cargas/{{imagenCarga}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar historial de la carga · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Incluye el estado de la entrada y el historial\", () => pm.expect(pm.response.json().entrada.id === Number(pm.collectionVariables.get('imagenCarga')) && Array.isArray(pm.response.json().historial)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Descargar la imagen privada de carga",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas/{{imagenCarga}}/imagen",
+            "description": "Dado un coordinador y un PNG importado. Cuando envío GET /cargas/{{imagenCarga}}/imagen. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Descargar la imagen privada de carga · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La descarga es una imagen PNG\", () => pm.expect(pm.response.headers.get('Content-Type').includes('image/png')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar reintento sin motivo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas/{{imagenCarga}}/reintentos",
+            "description": "Dado una carga existente sin motivo de reintento. Cuando envío POST /cargas/{{imagenCarga}}/reintentos. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar reintento sin motivo · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar reemplazo que no es imagen",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas/{{imagenCarga}}/imagen",
+            "description": "Dado un CSV en lugar de la foto de reemplazo. Cuando envío PUT /cargas/{{imagenCarga}}/imagen. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "motivo",
+                  "value": "Reemplazar foto",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen",
+                  "type": "file",
+                  "src": "aceptacion/clave.csv"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar reemplazo que no es imagen · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Descartar página de prueba",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas/{{imagenCarga}}/descarte",
+            "description": "Dado la carga sin registrar y un motivo de descarte. Cuando envío POST /cargas/{{imagenCarga}}/descarte. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Plantilla de aceptación sin respuestas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Descartar página de prueba · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Identificación y validación de cartillas",
+      "item": [
+        {
+          "name": "Identificar lectura controlada",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas/{{cargaEvaluar}}/identificacion",
+            "description": "Dado una lectura revisable, un estudiante activo y una versión del examen. Cuando envío PUT /cargas/{{cargaEvaluar}}/identificacion. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estudiante\": \"{{estudianteId}}\",\n  \"version\": \"{{versionEvaluar}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Identificar lectura controlada · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar cartilla identificada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cargas/{{cargaEvaluar}}/registro",
+            "description": "Dado la identificación guardada del caso anterior. Cuando envío POST /cargas/{{cargaEvaluar}}/registro. Entonces recibo HTTP 201.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Registrar cartilla identificada · HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Se crea una cartilla\", () => pm.expect(pm.response.json().id > 0).to.be.true);",
+                  "pm.collectionVariables.set('cartilla', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar imagen de la cartilla registrada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cartillas/{{cartilla}}/imagen",
+            "description": "Dado el ID recibido en el registro. Cuando envío GET /cartillas/{{cartilla}}/imagen. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar imagen de la cartilla registrada · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Impedir validación con respuesta pendiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cartillas/{{cartilla}}/validacion",
+            "description": "Dado la cartilla recién registrada todavía requiere revisión. Cuando envío POST /cartillas/{{cartilla}}/validacion. Entonces recibo HTTP 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Impedir validación con respuesta pendiente · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar la respuesta detectada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/lecturas?examen={{examenEvaluar}}",
+            "description": "Dado el examen de la cartilla registrada. Cuando envío GET /lecturas?examen={{examenEvaluar}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar la respuesta detectada · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Contiene la respuesta de la cartilla\", () => pm.expect(pm.response.json().lecturas.some(l => l.id_cartilla === Number(pm.collectionVariables.get('cartilla')))).to.be.true);",
+                  "pm.collectionVariables.set('lectura', pm.response.json().lecturas[0].id_respuesta_detectada);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar la marca A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/lecturas/{{lectura}}/correcciones",
+            "description": "Dado una respuesta detectada que requiere revisión. Cuando envío POST /lecturas/{{lectura}}/correcciones. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"MARCA_UNICA\",\n  \"marca\": \"A\",\n  \"motivo\": \"Verificación visual de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Confirmar la marca A · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validar cartilla corregida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/cartillas/{{cartilla}}/validacion",
+            "description": "Dado la única respuesta revisada por coordinación. Cuando envío POST /cartillas/{{cartilla}}/validacion. Entonces recibo HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Validar cartilla corregida · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cálculo y revisión de resultados",
+      "item": [
+        {
+          "name": "Calcular la calificación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{examenEvaluar}}/calculos",
+            "description": "Dado una cartilla validada y una clave confirmada. Cuando envío POST /examenes/{{examenEvaluar}}/calculos. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Calcular la calificación · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Se calcula un nuevo resultado\", () => pm.expect(pm.response.json().calculados === 1).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Evitar duplicar el cálculo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/examenes/{{examenEvaluar}}/calculos",
+            "description": "Dado un examen ya calificado. Cuando envío POST /examenes/{{examenEvaluar}}/calculos. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Evitar duplicar el cálculo · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Se conservan los resultados vigentes\", () => pm.expect(pm.response.json().calculados === 0).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Localizar resultado calculado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/resultados?examen={{examenEvaluar}}",
+            "description": "Dado un examen calificado. Cuando envío GET /resultados?examen={{examenEvaluar}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Localizar resultado calculado · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El resultado tiene 100 puntos\", () => pm.expect(Number(pm.response.json().resultados[0].puntaje_obtenido) === 100).to.be.true);",
+                  "pm.collectionVariables.set('resultado', pm.response.json().resultados[0].id_resultado);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar detalle de calificación",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/resultados/{{resultado}}?examen={{examenEvaluar}}",
+            "description": "Dado un resultado del examen de prueba. Cuando envío GET /resultados/{{resultado}}?examen={{examenEvaluar}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar detalle de calificación · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La única respuesta es correcta\", () => pm.expect(Number(pm.response.json().detalle[0].es_correcta) === 1).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Marcar resultado como revisado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/resultados/{{resultado}}/revision",
+            "description": "Dado el resultado calculado pendiente de revisión. Cuando envío POST /resultados/{{resultado}}/revision. Entonces recibo HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Marcar resultado como revisado · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar pendientes del coordinador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/pendientes",
+            "description": "Dado una revisión de resultado ya terminada. Cuando envío GET /pendientes. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar pendientes del coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Hay resultados pendientes de publicación\", () => pm.expect(pm.response.json().pendientes.publicaciones > 0).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

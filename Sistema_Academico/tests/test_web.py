@@ -13,7 +13,7 @@ class AccesoValido:
 @pytest.fixture
 def cliente(monkeypatch):
     monkeypatch.delenv('SISTEMA_DATABASE_URL', raising=False)
-    app = crear_app(servicio_prueba=AccesoValido())
+    app = crear_app(servicio_prueba=AccesoValido(), interfaz_clasica=True)
     app.config.update(WTF_CSRF_ENABLED=False)
     cliente = app.test_client()
     with cliente.session_transaction() as sesion:
@@ -36,7 +36,7 @@ def test_sin_base_de_datos_todas_las_rutas_responden_503(cliente, metodo, url):
 
 def test_sin_sesion_redirige_al_login(monkeypatch):
     monkeypatch.delenv('SISTEMA_DATABASE_URL', raising=False)
-    respuesta = crear_app(servicio_prueba=AccesoValido()).test_client().get('/coordinador')
+    respuesta = crear_app(servicio_prueba=AccesoValido(), interfaz_clasica=True).test_client().get('/coordinador')
     assert respuesta.status_code == 302
     assert respuesta.headers['Location'].endswith('/')
 

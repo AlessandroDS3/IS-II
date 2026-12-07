@@ -51,6 +51,8 @@ class AutoriaPreguntasAppService:
             areas = list(dict.fromkeys(int(valor) for valor in datos.getlist('areas')))
         except (TypeError, ValueError):
             raise ValueError('Selecciona materia, tema y áreas válidos.') from None
+        if pregunta is None and version:
+            raise ValueError('Una pregunta nueva no tiene versión anterior.')
         tema_nuevo = (datos.get('tema_nuevo') or '').strip()
         if len(tema_nuevo) > MAX_TEMA:
             raise ValueError('El tema admite hasta 150 caracteres.')

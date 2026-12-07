@@ -1,0 +1,657 @@
+{
+  "info": {
+    "name": "Banco de preguntas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Iniciar sesión como coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de coordinador. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{coordinador}}\",\n  \"contrasena\": \"{{clave_coordinador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Iniciar sesión como docente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/token",
+            "description": "Dado una cuenta activa de docente. Cuando envío POST /auth/token. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{docente}}\",\n  \"contrasena\": \"{{clave_docente}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Iniciar sesión como docente · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La cuenta obtiene un JWT Bearer con vencimiento', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.token_type).to.equal('Bearer');",
+                  "    pm.expect(r.expires_in).to.be.above(0);",
+                  "    pm.expect(r.access_token.split('.')).to.have.lengthOf(3);",
+                  "    pm.expect(r.cuenta).not.to.have.property('password_hash');",
+                  "});",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('docToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Revisión de preguntas",
+      "item": [
+        {
+          "name": "Revisión de preguntas con acceso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preguntas",
+            "description": "Dado un coordinador autenticado. Cuando envío GET /preguntas. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Revisión de preguntas con acceso · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve preguntas', () => pm.expect(pm.response.json().preguntas).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Solicitar datos sin autenticación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/preguntas",
+            "description": "Dado una petición sin token. Cuando envío GET /preguntas. Entonces recibo HTTP 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitar datos sin autenticación · HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar filtro desconocido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preguntas?estado=FICTICIO",
+            "description": "Dado un estado ajeno al catálogo de preguntas. Cuando envío GET /preguntas?estado=FICTICIO. Entonces recibo HTTP 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar filtro desconocido · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Autoría docente",
+      "item": [
+        {
+          "name": "Consultar materias y preguntas propias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{docToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/docente/preguntas",
+            "description": "Dado un docente con materia asignada. Cuando envío GET /docente/preguntas. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar materias y preguntas propias · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Tiene una materia asignada\", () => pm.expect(pm.response.json().materias.length > 0).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar tema docente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{docToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/docente/temas",
+            "description": "Dado un docente asignado a la materia del entorno. Cuando envío POST /docente/temas. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"materia\": \"{{materiaId}}\",\n  \"nombre\": \"Tema {{temaNuevo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('temaNuevo', 'bdd_' + pm.variables.replaceIn('{{$randomUUID}}').slice(0, 12));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Registrar tema docente · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Redactar borrador con imagen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{docToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/docente/preguntas",
+            "description": "Dado un examen abierto y dos alternativas válidas. Cuando envío POST /docente/preguntas. Entonces recibo HTTP 201.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "materia",
+                  "value": "{{materiaId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "examen",
+                  "value": "{{bancoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "areas",
+                  "value": "{{areaId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tema_nuevo",
+                  "value": "Tema {{temaNuevo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "enunciado",
+                  "value": "¿Cuánto es 2 + 2?",
+                  "type": "text"
+                },
+                {
+                  "key": "alternativa_A",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "alternativa_B",
+                  "value": "5",
+                  "type": "text"
+                },
+                {
+                  "key": "respuesta",
+                  "value": "A",
+                  "type": "text"
+                },
+                {
+                  "key": "accion",
+                  "value": "guardar",
+                  "type": "text"
+                },
+                {
+                  "key": "imagen_ENUNCIADO",
+                  "type": "file",
+                  "src": "Sistema_Academico/evaluacion/infraestructura/vision/addison_omr/02_3_plantilla_maestra_sin_marcas.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Redactar borrador con imagen · HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Obtiene el ID del borrador\", () => pm.expect(pm.response.json().id > 0).to.be.true);",
+                  "pm.collectionVariables.set('pregunta', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar la versión del borrador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{docToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/docente/preguntas/{{pregunta}}",
+            "description": "Dado el borrador propio recién creado. Cuando envío GET /docente/preguntas/{{pregunta}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar la versión del borrador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El estado es borrador y conserva la imagen\", () => pm.expect(pm.response.json().pregunta.estado === 'BORRADOR' && pm.response.json().pregunta.imagenes.length === 1).to.be.true);",
+                  "pm.collectionVariables.set('ver', pm.response.json().pregunta.id_version);",
+                  "pm.collectionVariables.set('imagen', pm.response.json().pregunta.imagenes[0].id_imagen);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer imagen propia",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{docToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/docente/imagenes/{{imagen}}",
+            "description": "Dado una imagen adjunta a la pregunta del docente. Cuando envío GET /docente/imagenes/{{imagen}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Leer imagen propia · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El contenido es una imagen PNG\", () => pm.expect(pm.response.headers.get('Content-Type').includes('image/png')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enviar el borrador a revisión",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{docToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/docente/preguntas/{{pregunta}}",
+            "description": "Dado el docente conserva la versión consultada. Cuando envío PUT /docente/preguntas/{{pregunta}}. Entonces recibo HTTP 200.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "materia",
+                  "value": "{{materiaId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "examen",
+                  "value": "{{bancoId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "areas",
+                  "value": "{{areaId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "tema_nuevo",
+                  "value": "Tema {{temaNuevo}}",
+                  "type": "text"
+                },
+                {
+                  "key": "enunciado",
+                  "value": "¿Cuánto es 2 + 2?",
+                  "type": "text"
+                },
+                {
+                  "key": "alternativa_A",
+                  "value": "4",
+                  "type": "text"
+                },
+                {
+                  "key": "alternativa_B",
+                  "value": "5",
+                  "type": "text"
+                },
+                {
+                  "key": "respuesta",
+                  "value": "A",
+                  "type": "text"
+                },
+                {
+                  "key": "accion",
+                  "value": "enviar",
+                  "type": "text"
+                },
+                {
+                  "key": "version",
+                  "value": "{{ver}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Enviar el borrador a revisión · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Se conserva el ID de pregunta\", () => pm.expect(pm.response.json().id === Number(pm.collectionVariables.get('pregunta'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Localizar la versión pendiente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preguntas?estado=REVISION",
+            "description": "Dado una pregunta enviada a revisión. Cuando envío GET /preguntas?estado=REVISION. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Localizar la versión pendiente · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La revisión aparece en el banco\", () => pm.expect(pm.response.json().preguntas.some(p => p.id_pregunta === Number(pm.collectionVariables.get('pregunta')))).to.be.true);",
+                  "pm.collectionVariables.set('versionPendiente', pm.response.json().preguntas.find(p => p.id_pregunta === Number(pm.collectionVariables.get('pregunta'))).id_version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprobar la versión pendiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preguntas/{{pregunta}}/revisiones",
+            "description": "Dado el coordinador conoce la versión vigente. Cuando envío POST /preguntas/{{pregunta}}/revisiones. Entonces recibo HTTP 204.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{versionPendiente}}\",\n  \"accion\": \"aprobar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Aprobar la versión pendiente · HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar revisión repetida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preguntas/{{pregunta}}/revisiones",
+            "description": "Dado la pregunta ya aprobada. Cuando envío POST /preguntas/{{pregunta}}/revisiones. Entonces recibo HTTP 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{versionPendiente}}\",\n  \"accion\": \"aprobar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rechazar revisión repetida · HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('La respuesta explica el rechazo', () => pm.expect(pm.response.json().error).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar imagen como coordinador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preguntas/imagenes/{{imagen}}",
+            "description": "Dado la imagen revisada por coordinación. Cuando envío GET /preguntas/imagenes/{{imagen}}. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar imagen como coordinador · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar estadísticas docentes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{docToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/docente/estadisticas",
+            "description": "Dado un docente autenticado. Cuando envío GET /docente/estadisticas. Entonces recibo HTTP 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consultar estadísticas docentes · HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve estadísticas\", () => pm.expect(Array.isArray(pm.response.json().estadisticas)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
