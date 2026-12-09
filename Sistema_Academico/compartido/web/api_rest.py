@@ -5,9 +5,23 @@ from dataclasses import fields, is_dataclass
 from datetime import date
 from decimal import Decimal
 
-from flask import Blueprint, Response, abort, jsonify, request
+from flask import Blueprint, Response, abort, jsonify, render_template, request, url_for
 from sqlalchemy.exc import DataError, DBAPIError, IntegrityError, NoResultFound, SQLAlchemyError
 from werkzeug.exceptions import HTTPException
+
+
+ERRORES_API = {
+    400: 'Parámetros, campos o datos de negocio inválidos.',
+    401: 'Credenciales inválidas o token ausente, inválido o vencido.',
+    403: 'La cuenta no tiene permiso para realizar la operación.',
+    404: 'El recurso solicitado no existe o no está disponible para la cuenta.',
+    409: 'El registro ya existe o su estado actual impide la operación.',
+    413: 'El cuerpo de la solicitud supera el tamaño permitido.',
+    415: 'El tipo de contenido de la solicitud no está admitido.',
+    429: 'Se superó el límite de intentos de inicio de sesión.',
+    503: 'Servicio de datos no disponible.',
+}
+ERROR_JSON = {'application/json': {'schema': {'$ref': '#/components/schemas/Error'}}}
 
 
 def texto(titulo, *opciones, formato=None):
@@ -51,6 +65,16 @@ def esquema_respuesta(clave):
                  'resultado', 'pendientes'):
         return {'type': 'object', 'additionalProperties': True}
     return {'type': 'array', 'items': {'type': 'object', 'additionalProperties': True}}
+
+
+def documentar_errores(codigos):
+    respuestas = {}
+    for codigo in sorted(codigos):
+        respuesta = {'description': ERRORES_API[codigo], 'content': ERROR_JSON}
+        if codigo == 401:
+            respuesta['headers'] = {'WWW-Authenticate': {'schema': {'type': 'string', 'enum': ['Bearer']}}}
+        respuestas[str(codigo)] = respuesta
+    return respuestas
 
 
 def convertir(valor):
@@ -122,6 +146,10 @@ class ApiRest:
         self.paths = {}
         self.bp.get('/openapi.json')(self.contrato)
 
+        @self.bp.get('/docs')
+        def documentacion():
+            return render_template('swagger.html')
+
         @self.bp.errorhandler(ValueError)
         def entrada_invalida(error):
             return jsonify(error=str(error)), 400
@@ -160,31 +188,59 @@ class ApiRest:
             return respuesta
 
     def contrato(self):
-        return {'openapi': '3.0.3', 'info': {'title': 'Sistema académico', 'version': '1.0'},
-                'servers': [{'url': '/api/v1'}], 'components': {'securitySchemes': {
-                    'bearer': {'type': 'http', 'scheme': 'bearer', 'bearerFormat': 'JWT'}}}, 'paths': self.paths}
+        modulos = dict.fromkeys(op['tags'][0] for metodos in self.paths.values() for op in metodos.values())
+        return {
+            'openapi': '3.0.3',
+            'info': {
+                'title': 'Sistema académico', 'version': '1.0',
+                'description': (
+                    'API REST de los seis módulos del sistema académico. Para probar una operación protegida, '
+                    'ejecuta `POST /auth/token` con una cuenta de prueba. Copia `access_token` en **Authorize** '
+                    'sin el prefijo `Bearer`. El token expira en 30 minutos.'),
+            },
+            'servers': [{'url': url_for('api_v1.contrato').removesuffix('/openapi.json')}],
+            'tags': [{'name': modulo} for modulo in modulos],
+            'paths': self.paths,
+            'components': {
+                'securitySchemes': {'bearer': {'type': 'http', 'scheme': 'bearer', 'bearerFormat': 'JWT'}},
+                'schemas': {'Error': {'type': 'object', 'required': ['error'],
+                                      'properties': {'error': {'type': 'string'}}}},
+            },
+        }
 
     def operacion(self, modulo, metodo, ruta, titulo, servicio, *, rol='COORDINADOR', campos=None,
-                  estado=200, devuelve=(), multipart=False, descarga=None):
+                  estado=200, devuelve=(), multipart=False, descarga=None, descripcion='', errores=()):
         campos = campos or {}
+        campos_documentados = {nombre: {**campo, 'minItems': 1} if campo['type'] == 'array' else campo
+                               for nombre, campo in campos.items()}
         parametros = [{'name': n, 'in': 'path', 'required': True, 'schema': numero(n)}
                       for n in re.findall(r'<int:(\w+)>', ruta)]
         necesarios = [k for k, v in campos.items() if not v.get('x-opcional')]
+        propiedades = devuelve if isinstance(devuelve, Mapping) else {k: esquema_respuesta(k) for k in devuelve}
         contenido = {'application/json': {'schema': {'type': 'object', 'required': list(devuelve),
-                     'properties': {k: esquema_respuesta(k) for k in devuelve}}}} if devuelve else {}
+                     'properties': propiedades}}} if devuelve else {}
         if descarga:
-            contenido = {descarga: {'schema': {'type': 'string', 'format': 'binary'}}}
+            tipos = (descarga,) if isinstance(descarga, str) else descarga
+            contenido = {tipo: {'schema': {'type': 'string', 'format': 'binary'}} for tipo in tipos}
+        codigos = {400, 503, *errores}
+        if rol:
+            codigos.update((401, 403))
+        if metodo != 'GET' and campos:
+            codigos.update((413, 415))
+        alcance = '`COORDINADOR` o `DIRECTOR`' if rol == 'COORDINADOR' else f'`{rol}`'
+        acceso = f'Requiere JWT y rol {alcance}.' if rol else 'Acceso sin token.'
+        descripcion = '\n\n'.join(filter(None, (descripcion, acceso)))
+        respuestas = {str(estado): {'description': titulo}, **documentar_errores(codigos),
+                      'default': {'description': 'Otro error de la API', 'content': ERROR_JSON}}
         operacion = {'tags': [modulo], 'summary': titulo, 'x-rol': rol, 'security': [{'bearer': []}] if rol else [],
-                     'parameters': parametros, 'responses': {str(estado): {'description': titulo},
-                     'default': {'description': 'Error de solicitud, autorización o persistencia', 'content': {
-                         'application/json': {'schema': {'type': 'object', 'required': ['error'],
-                         'properties': {'error': {'type': 'string'}}}}}}}}
+                     'description': descripcion, 'parameters': parametros, 'responses': respuestas}
         if contenido:
             operacion['responses'][str(estado)]['content'] = contenido
         if metodo == 'GET':
-            parametros.extend({'name': k, 'in': 'query', 'required': k in necesarios, 'schema': v} for k, v in campos.items())
+            parametros.extend({'name': k, 'in': 'query', 'required': k in necesarios, 'schema': v}
+                              for k, v in campos_documentados.items())
         elif campos:
-            esquema = {'type': 'object', 'properties': campos}
+            esquema = {'type': 'object', 'properties': campos_documentados}
             if necesarios:
                 esquema['required'] = necesarios
             operacion['requestBody'] = {'required': bool(necesarios), 'content': {

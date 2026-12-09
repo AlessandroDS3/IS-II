@@ -4,9 +4,8 @@ Aplicación Flask con MySQL organizada como **monolito modular**: un paquete por
 uno con sus capas internas (`dominio`, `aplicacion`, `infraestructura`, `presentacion`). El programa está en la carpeta
 `Sistema_Academico`.
 
-El portal de HTML y JavaScript en `/` consume la API REST de los seis módulos. Flask publica el contrato OpenAPI
-en [`/api/v1/openapi.json`](http://127.0.0.1:5000/api/v1/openapi.json). Cada operación declara el rol autorizado,
-los parámetros, el cuerpo y la respuesta. Los paneles de coordinador, director, docente y estudiante usan ese contrato.
+El portal de HTML y JavaScript en `/` consume la API REST de los seis módulos. Los paneles de coordinador,
+director, docente y estudiante usan el mismo contrato OpenAPI que documenta Swagger UI.
 Las cuentas con varios roles pueden elegir su perfil al ingresar.
 
 ## Estructura
@@ -51,6 +50,18 @@ Un módulo solo usa otro a través de su `api.py`. Estas reglas se verifican en 
    ```powershell
    .\.venv\Scripts\python.exe .\Sistema_Academico\run.py
    ```
+
+## Documentación de la API REST
+
+El contrato **OpenAPI 3.0.3** se genera a partir del registro de los controladores Flask (código primero).
+Documenta las operaciones de los seis módulos, sus roles, parámetros, cuerpos, códigos HTTP y formatos de respuesta.
+Con el servidor iniciado, abre [Swagger UI](http://127.0.0.1:5000/api/v1/docs) o descarga el
+[contrato JSON](http://127.0.0.1:5000/api/v1/openapi.json) para importarlo en Swagger Editor.
+El repositorio también incluye el [contrato en YAML](Sistema_Academico/openapi.yaml) para consultarlo sin iniciar Flask.
+
+Para probar una ruta protegida desde Swagger UI, ejecuta `POST /auth/token` con una cuenta de prueba.
+Pega el `access_token` en **Authorize** sin el prefijo `Bearer` y abre la operación que quieras ejecutar.
+Swagger UI 5.36.0 se sirve con el proyecto y funciona sin conexión a servicios externos.
 
 ## Pruebas
 
