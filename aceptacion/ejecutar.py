@@ -118,7 +118,9 @@ def ejecutar(modo, filtro):
                     return 0
                 fallos = colecciones(archivo, temporal, filtro) if modo != 'selenium' else 0
                 if modo != 'postman':
-                    from navegador import probar
+                    sys.path.insert(0, str(RAIZ / 'tests/funcionales'))
+                    from _navegador_aceptacion import probar
+
                     probar(url, entorno)
                     subprocess.run([sys.executable, str(RAIZ / 'tests/funcionales/test_acceso_web.py')], check=True)
             finally:

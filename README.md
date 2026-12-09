@@ -90,8 +90,8 @@ en modo interactivo.
 3. Pulsa Entrar en la terminal al terminar. Inicia otro entorno para repetir los escenarios que validan o publican
    calificaciones. `postman/entornos/local.postman_environment.json` sirve como plantilla para otra instalación.
 
-Los casos se especifican con **Dado, Cuando y Entonces**. El informe incluye la primera ejecución fallida y la
-verificación posterior. [Escenarios BDD](aceptacion/ESCENARIOS.md) · [Resultados de ejecución](aceptacion/RESULTADOS.md)
+Los escenarios en formato **Dado, Cuando y Entonces** y los resultados de ejecución se incluyen en el
+documento Word de entrega del apartado C.
 
 ### Autenticación de clientes
 
