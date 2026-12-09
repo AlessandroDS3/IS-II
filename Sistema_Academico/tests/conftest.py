@@ -6,6 +6,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
+# El ejecutor de aceptación lanza las pruebas Selenium con sus propios datos.
+collect_ignore = ['funcionales']
+
 
 class RepositorioFalso:
     """Registra las llamadas recibidas y devuelve valores configurados por método."""

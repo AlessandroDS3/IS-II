@@ -460,7 +460,7 @@
               }
             ],
             "url": "{{baseUrl}}/api/v1/versiones/{{versionEx}}/claves/csv",
-            "description": "Dado el archivo de una respuesta incluido en aceptacion. Cuando envío POST /versiones/{{versionEx}}/claves/csv. Entonces recibo HTTP 204.",
+            "description": "Dado el archivo de una respuesta incluido en Sistema_Academico/aceptacion. Cuando envío POST /versiones/{{versionEx}}/claves/csv. Entonces recibo HTTP 204.",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -472,7 +472,7 @@
                 {
                   "key": "archivo",
                   "type": "file",
-                  "src": "aceptacion/clave.csv"
+                  "src": "Sistema_Academico/aceptacion/clave.csv"
                 }
               ]
             }

@@ -19,8 +19,10 @@ import pymysql
 from werkzeug.serving import make_server
 from werkzeug.security import generate_password_hash
 
-RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ / 'Sistema_Academico'))
+SISTEMA = Path(__file__).resolve().parents[1]
+RAIZ = SISTEMA.parent
+POSTMAN = SISTEMA / 'postman'
+sys.path.insert(0, str(SISTEMA))
 
 import app as aplicacion
 from run import configuracion_mysql, leer_clave
@@ -47,7 +49,7 @@ def cargar_sql(conexion, archivo, esquema):
 
 
 def guardar_entorno(url, entorno, temporal):
-    configuracion = json.loads((RAIZ / 'postman/entornos/local.postman_environment.json').read_text(encoding='utf-8'))
+    configuracion = json.loads((POSTMAN / 'entornos/local.postman_environment.json').read_text(encoding='utf-8'))
     for variable in configuracion['values']:
         variable['value'] = entorno.get(variable['key'], variable['value'])
     existentes = {v['key'] for v in configuracion['values']}
@@ -62,7 +64,7 @@ def guardar_entorno(url, entorno, temporal):
 def colecciones(archivo, temporal, filtro):
     newman = shutil.which('newman')
     comando = [newman] if newman else [shutil.which('npm.cmd') or 'npm', 'exec', '--yes', '--package=newman@6', '--', 'newman']
-    archivos = sorted((RAIZ / 'postman/colecciones').glob(f'{filtro}*.postman_collection.json'))
+    archivos = sorted((POSTMAN / 'colecciones').glob(f'{filtro}*.postman_collection.json'))
     if not archivos:
         raise ValueError('No se encontró la colección solicitada.')
     fallos = 0
@@ -118,11 +120,12 @@ def ejecutar(modo, filtro):
                     return 0
                 fallos = colecciones(archivo, temporal, filtro) if modo != 'selenium' else 0
                 if modo != 'postman':
-                    sys.path.insert(0, str(RAIZ / 'tests/funcionales'))
+                    funcionales = SISTEMA / 'tests/funcionales'
+                    sys.path.insert(0, str(funcionales))
                     from _navegador_aceptacion import probar
 
                     probar(url, entorno)
-                    subprocess.run([sys.executable, str(RAIZ / 'tests/funcionales/test_acceso_web.py')], check=True)
+                    subprocess.run([sys.executable, str(funcionales / 'test_acceso_web.py')], check=True)
             finally:
                 servidor.shutdown()
                 servidor.server_close()

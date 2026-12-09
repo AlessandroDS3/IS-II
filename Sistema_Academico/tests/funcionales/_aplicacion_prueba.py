@@ -9,7 +9,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.pool import StaticPool
 from werkzeug.serving import make_server
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Sistema_Academico"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app import crear_app
 from identidad_acceso.aplicacion.cuenta_usuario_app_service import CuentaUsuarioAppService
 from identidad_acceso.infraestructura.cuenta_usuario_orm_repositorio import CuentaUsuarioORMRepositorio

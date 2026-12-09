@@ -39,7 +39,7 @@ def test_todas_las_operaciones_tienen_escenarios_postman(cliente):
     contrato = cliente.get('/api/v1/openapi.json').json
     operaciones = {(metodo.upper(), ruta.replace('{id}', '{n}')) for ruta, metodos in contrato['paths'].items()
                    for metodo in metodos}
-    carpeta = Path(__file__).resolve().parents[2] / 'postman' / 'colecciones'
+    carpeta = Path(__file__).resolve().parents[1] / 'postman' / 'colecciones'
     colecciones = sorted(carpeta.glob('*.postman_collection.json'))
     assert len(colecciones) == 6
     cubiertas = set()

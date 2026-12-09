@@ -67,28 +67,28 @@ Para el recorrido completo se necesitan MySQL 8 con permisos para crear un esque
 o Node.js con npm. El ejecutor utiliza la configuración local de MySQL indicada arriba.
 
 ```powershell
-.\.venv\Scripts\python.exe aceptacion\ejecutar.py
+.\.venv\Scripts\python.exe Sistema_Academico\aceptacion\ejecutar.py
 ```
 
-El ejecutor prepara cuentas y exámenes de prueba, arranca la aplicación en un puerto local libre, ejecuta
-las seis colecciones Postman mediante Newman y abre Chrome en modo headless para Selenium. Al terminar
-retira el esquema y los archivos de esa ejecución. Se puede elegir `--solo postman`, `--solo selenium`
+El ejecutor prepara cuentas y exámenes de prueba, arranca la aplicación en un puerto local libre y ejecuta
+las seis colecciones Postman mediante Newman y las pruebas Selenium de `Sistema_Academico/tests/funcionales/`.
+Al terminar retira el esquema y los archivos de esa ejecución. Se puede elegir `--solo postman`, `--solo selenium`
 o una colección individual, por ejemplo `--solo postman --coleccion 03`.
 
 Para ejecutar las solicitudes desde el workspace de **Postman Desktop**, inicia el mismo entorno de prueba
 en modo interactivo.
 
 ```powershell
-.\.venv\Scripts\python.exe aceptacion\ejecutar.py --solo servidor
+.\.venv\Scripts\python.exe Sistema_Academico\aceptacion\ejecutar.py --solo servidor
 ```
 
-1. En tu workspace, importa las seis colecciones desde `postman/colecciones/` y el archivo de entorno temporal
+1. En tu workspace, importa las seis colecciones desde `Sistema_Academico/postman/colecciones/` y el archivo de entorno temporal
    que el comando muestra en la terminal. Selecciona ese entorno antes de enviar solicitudes.
 2. Configura la raíz del repositorio como directorio de trabajo de Postman para que pueda leer la imagen de
    cartilla y el CSV. Ejecuta las carpetas de cada colección en orden. La primera solicitud obtiene el JWT
    y las siguientes usan los identificadores creados o preparados por la prueba.
 3. Pulsa Entrar en la terminal al terminar. Inicia otro entorno para repetir los escenarios que validan o publican
-   calificaciones. `postman/entornos/local.postman_environment.json` sirve como plantilla para otra instalación.
+   calificaciones. `Sistema_Academico/postman/entornos/local.postman_environment.json` sirve como plantilla para otra instalación.
 
 Los escenarios en formato **Dado, Cuando y Entonces** y los resultados de ejecución se incluyen en el
 documento Word de entrega del apartado C.
