@@ -1,10 +1,13 @@
 """Inicio local del sistema académico con MySQL.
 
+Abre la interfaz clásica de Flask. Usa --portal-rest para abrir el portal REST.
+
 Configuración por variables de entorno (valores por defecto entre paréntesis):
 SISTEMA_MYSQL_HOST (localhost), SISTEMA_MYSQL_PORT (3306), SISTEMA_MYSQL_USER (root),
 SISTEMA_MYSQL_DB (sistema_evaluacion), SISTEMA_MYSQL_PASSWORD (o archivo local no versionado mysql_clave.local),
 SISTEMA_HOST (127.0.0.1) y SISTEMA_PORT (5000).
 """
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -50,6 +53,11 @@ def comprobar_conexion(url):
 
 
 def main():
+    opciones = argparse.ArgumentParser(description='Inicia el Sistema Académico con MySQL.')
+    opciones.add_argument('--portal-rest', action='store_true',
+                          help='Abre el portal REST en lugar de la interfaz clásica de Flask.')
+    argumentos = opciones.parse_args()
+
     # Las dependencias se importan aquí para mostrar un mensaje claro si falta alguna.
     try:
         import sqlalchemy  # noqa: F401
@@ -69,7 +77,9 @@ def main():
     puerto = int(os.environ.get('SISTEMA_PORT', '5000'))
     print(f'Conexión establecida. Abre http://{host}:{puerto}/ en el navegador.')
     print('Para detener el servidor, pulsa Ctrl+C.')
-    crear_app(database_url=url).run(host=host, port=puerto, debug=False)
+    crear_app(database_url=url, interfaz_clasica=not argumentos.portal_rest).run(
+        host=host, port=puerto, debug=False,
+    )
     return 0
 
 

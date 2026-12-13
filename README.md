@@ -4,9 +4,10 @@ Aplicación Flask con MySQL organizada como **monolito modular**: un paquete por
 uno con sus capas internas (`dominio`, `aplicacion`, `infraestructura`, `presentacion`). El programa está en la carpeta
 `Sistema_Academico`.
 
-El portal de HTML y JavaScript en `/` consume la API REST de los seis módulos. Los paneles de coordinador,
-director, docente y estudiante usan el mismo contrato OpenAPI que documenta Swagger UI.
-Las cuentas con varios roles pueden elegir su perfil al ingresar.
+El arranque normal muestra la interfaz clásica de Flask, con sus paneles de coordinador, director, docente
+y estudiante. También está disponible el portal de HTML y JavaScript, que consume la API REST de los seis
+módulos según el contrato OpenAPI documentado en Swagger UI. Las cuentas con varios roles pueden elegir
+su perfil al ingresar.
 
 El sistema apoya la preparación de simulacros, la administración de preguntas, la lectura de cartillas
 y la calificación y publicación de resultados y rankings.
@@ -197,6 +198,9 @@ varios contextos.
    .\.venv\Scripts\python.exe .\Sistema_Academico\run.py
    ```
 
+   Este comando abre la interfaz clásica. Para usar el portal REST en la misma dirección, agrega
+   `--portal-rest` al comando de inicio.
+
 ## Documentación de la API REST
 
 El contrato **OpenAPI 3.0.3** se genera a partir del registro de los controladores Flask (código primero).
@@ -272,9 +276,9 @@ documento Word de entrega del apartado C.
 Envía un objeto JSON con `usuario` y `contrasena` a `POST /api/v1/auth/token`. Un ingreso válido devuelve
 `access_token`, `token_type`, `expires_in` y el perfil de la cuenta. Envía el token en `Authorization: Bearer <token>`.
 El JWT dura 30 minutos. El backend comprueba la cuenta activa y sus roles vigentes en cada operación protegida.
-El portal guarda el token en la pestaña y lo elimina al salir. Un token ya emitido sigue sujeto a su vencimiento
-y al estado de la cuenta. Las rutas clásicas siguen disponibles para la regresión mediante
-`crear_app(interfaz_clasica=True)`. El arranque normal con `run.py` abre el portal REST.
+El portal REST guarda el token en la pestaña y lo elimina al salir. Un token ya emitido sigue sujeto a su
+vencimiento y al estado de la cuenta. La interfaz clásica usa sesiones de Flask. Swagger y OpenAPI están
+disponibles en ambos modos de inicio.
 
 ## Pipeline de CI/CD
 
