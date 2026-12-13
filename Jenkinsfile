@@ -12,6 +12,10 @@ pipeline {
                description: 'Ruta de una copia local de Git. Vacío usa el repositorio configurado en Jenkins.')
     }
 
+    triggers {
+        pollSCM('* * * * *')
+    }
+
     environment {
         POETRY_VIRTUALENVS_IN_PROJECT = 'true'
         PYTHONUTF8 = '1'
@@ -65,12 +69,57 @@ pipeline {
                 bat '.herramientas-ci\\Scripts\\poetry.exe build --no-interaction --no-ansi'
             }
         }
+
+        stage('Pruebas de aceptación') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'sistema-academico-mysql-ci',
+                                                  usernameVariable: 'SISTEMA_MYSQL_USER',
+                                                  passwordVariable: 'SISTEMA_MYSQL_PASSWORD')]) {
+                    bat '.venv\\Scripts\\python.exe Sistema_Academico\\aceptacion\\ejecutar.py --reportes reportes\\aceptacion'
+                }
+            }
+        }
+
+        stage('SonarQube') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    withCredentials([string(credentialsId: 'sistema-academico-sonar-ci', variable: 'SONAR_TOKEN')]) {
+                        bat 'sonar-scanner.bat'
+                    }
+                }
+            }
+        }
+
+        stage('Rendimiento con JMeter') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    withCredentials([usernamePassword(credentialsId: 'sistema-academico-mysql-ci',
+                                                      usernameVariable: 'SISTEMA_MYSQL_USER',
+                                                      passwordVariable: 'SISTEMA_MYSQL_PASSWORD')]) {
+                        bat '.venv\\Scripts\\python.exe Sistema_Academico\\aceptacion\\ejecutar.py --solo rendimiento --reportes reportes'
+                    }
+                }
+            }
+        }
+
+        stage('Seguridad pasiva con ZAP') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    withCredentials([usernamePassword(credentialsId: 'sistema-academico-mysql-ci',
+                                                      usernameVariable: 'SISTEMA_MYSQL_USER',
+                                                      passwordVariable: 'SISTEMA_MYSQL_PASSWORD')]) {
+                        bat '.venv\\Scripts\\python.exe Sistema_Academico\\aceptacion\\ejecutar.py --solo seguridad --reportes reportes'
+                    }
+                }
+            }
+        }
     }
 
     post {
         always {
-            junit testResults: 'reportes/pytest.xml', allowEmptyResults: true
-            archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz,reportes/**', allowEmptyArchive: true
+            junit testResults: 'reportes/pytest.xml,reportes/aceptacion/*.xml', allowEmptyResults: true
+            archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz,reportes/**,.scannerwork/report-task.txt',
+                             allowEmptyArchive: true
         }
     }
 }

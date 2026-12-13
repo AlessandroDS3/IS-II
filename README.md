@@ -86,6 +86,39 @@ las seis colecciones Postman mediante Newman y las pruebas Selenium de `Sistema_
 Al terminar retira el esquema y los archivos de esa ejecución. Se puede elegir `--solo postman`, `--solo selenium`
 o una colección individual, por ejemplo `--solo postman --coleccion 03`.
 
+### Pruebas de aceptación en Jenkins
+
+La etapa **Pruebas de aceptación** requiere un agente Windows con Chrome, MySQL 8 y Newman 6 (o Node.js con npm).
+Configura en Jenkins la credencial de tipo **usuario y contraseña** con ID `sistema-academico-mysql-ci`.
+La cuenta de MySQL debe tener permisos para crear y eliminar el esquema temporal de la ejecución.
+Jenkins pasa la credencial al ejecutor como variables de entorno. Si MySQL usa otro host o puerto,
+configura `SISTEMA_MYSQL_HOST` y `SISTEMA_MYSQL_PORT` en el agente.
+
+El mismo comando se puede ejecutar localmente con `--reportes reportes/aceptacion` para generar
+un XML JUnit por colección Postman y un XML con las pruebas Selenium. Jenkins publica esos XML junto
+con los resultados de pytest. El entorno Postman y los informes JSON de Newman se generan en un directorio temporal.
+
+Las colecciones verifican un tiempo inferior a 3500 ms por solicitud y a 15000 ms para las operaciones
+que procesan imágenes de cartillas. Estos límites se aplican al entorno de aceptación local.
+
+### Pipeline del tercer parcial
+
+Configura `Sistema-Academico-local` como **Pipeline script from SCM**, con el `Jenkinsfile` de
+`refactor/monolito-modular`. El sondeo de Git detecta los commits publicados en esa rama. Para la
+ejecución desde GitHub, deja vacío `REPOSITORIO_LOCAL`.
+
+El agente necesita SonarScanner en `PATH`, la variable `SONAR_HOST_URL` y una credencial de texto secreto
+con ID `sistema-academico-sonar-ci`. SonarQube importa `reportes/cobertura.xml` y Jenkins registra el
+resultado del Quality Gate. El agente también necesita `JMETER_HOME` con el directorio de JMeter 5.6.3,
+Java y `ZAP_JAR` con la ruta del archivo JAR de OWASP ZAP.
+
+JMeter ejecuta 80 consultas autenticadas repartidas entre estudiantes y pendientes, con 8 usuarios,
+5 iteraciones y 4 segundos de subida. Jenkins archiva el JTL y el panel HTML en `reportes/jmeter/`.
+ZAP revisa de forma pasiva cinco solicitudes de lectura del entorno temporal, incluidas dos rutas con JWT.
+Jenkins archiva el informe HTML y el resumen de alertas en `reportes/zap/`.
+
+### Pruebas en Postman Desktop
+
 Para ejecutar las solicitudes desde el workspace de **Postman Desktop**, inicia el mismo entorno de prueba
 en modo interactivo.
 

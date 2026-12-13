@@ -1,4 +1,7 @@
 """Recorridos funcionales sobre el portal servido por Flask y su API real."""
+import json
+import os
+from pathlib import Path
 from uuid import uuid4
 
 from selenium import webdriver
@@ -75,3 +78,10 @@ def probar(url, entorno):
                 assert len(el('modulos').find_elements(By.TAG_NAME, 'button')) == 1
             el('salir').click()
         print('Selenium: acceso por rol de docente, estudiante y director', flush=True)
+
+
+def test_recorrido_del_portal():
+    archivo = Path(os.environ['SISTEMA_ENTORNO_ACEPTACION'])
+    configuracion = json.loads(archivo.read_text(encoding='utf-8'))
+    entorno = {variable['key']: variable['value'] for variable in configuracion['values']}
+    probar(entorno['baseUrl'], entorno)

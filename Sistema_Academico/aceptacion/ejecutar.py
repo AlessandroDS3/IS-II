@@ -1,4 +1,4 @@
-"""Ejecuta Postman y Selenium en una base MySQL temporal creada por esta invocación."""
+"""Ejecuta pruebas de aceptación en un esquema MySQL temporal."""
 import argparse
 import json
 import os
@@ -61,7 +61,7 @@ def guardar_entorno(url, entorno, temporal):
     return archivo
 
 
-def colecciones(archivo, temporal, filtro):
+def colecciones(archivo, temporal, filtro, reportes=None):
     newman = shutil.which('newman')
     comando = [newman] if newman else [shutil.which('npm.cmd') or 'npm', 'exec', '--yes', '--package=newman@6', '--', 'newman']
     archivos = sorted((POSTMAN / 'colecciones').glob(f'{filtro}*.postman_collection.json'))
@@ -70,10 +70,19 @@ def colecciones(archivo, temporal, filtro):
     fallos = 0
     for coleccion in archivos:
         reporte = temporal / 'resultado.json'
-        resultado = subprocess.run([*comando, 'run', str(coleccion), '-e', str(archivo), '-r', 'json',
-                                    '--reporter-json-export', str(reporte)], cwd=RAIZ)
+        argumentos = [*comando, 'run', str(coleccion), '-e', str(archivo),
+                      '--reporter-json-export', str(reporte)]
+        if reportes is None:
+            argumentos.extend(['-r', 'json'])
+        else:
+            nombre = f'postman-{coleccion.name.removesuffix(".postman_collection.json")}.xml'
+            junit = temporal / nombre
+            argumentos.extend(['-r', 'json,junit', '--reporter-junit-export', str(junit)])
+        resultado = subprocess.run(argumentos, cwd=RAIZ)
         if not reporte.exists():
             raise RuntimeError('Newman no escribió el resultado.')
+        if reportes is not None:
+            shutil.copyfile(junit, reportes / nombre)
         run = json.loads(reporte.read_text(encoding='utf-8'))['run']
         reporte.unlink()
         print(f"{coleccion.stem}: {run['stats']['requests']['total']} solicitudes, "
@@ -84,8 +93,23 @@ def colecciones(archivo, temporal, filtro):
     return fallos
 
 
-def ejecutar(modo, filtro):
+def ejecutar_selenium(archivo, reportes):
+    funcionales = SISTEMA / 'tests/funcionales'
+    comando = [sys.executable, '-m', 'pytest', '-q', '-s',
+               str(funcionales / '_navegador_aceptacion.py'), str(funcionales / 'test_acceso_web.py')]
+    if reportes is not None:
+        comando.extend(['--junitxml', str(reportes / 'selenium.xml')])
+    entorno = {**os.environ, 'SISTEMA_ENTORNO_ACEPTACION': str(archivo)}
+    return subprocess.run(comando, cwd=RAIZ, env=entorno).returncode
+
+
+def ejecutar(modo, filtro, reportes=None):
     cv2.setNumThreads(1)
+    if modo in ('rendimiento', 'seguridad') and reportes is None:
+        raise ValueError('Indica --reportes para conservar el informe de la ejecución.')
+    if reportes is not None:
+        reportes = reportes.resolve()
+        reportes.mkdir(parents=True, exist_ok=True)
     url_mysql = configuracion_mysql(leer_clave())
     esquema = 'bdd_academico_' + uuid4().hex
     conexion = pymysql.connect(host=url_mysql.host, port=url_mysql.port, user=url_mysql.username,
@@ -113,19 +137,20 @@ def ejecutar(modo, filtro):
             hilo.start()
             url = f'http://127.0.0.1:{servidor.server_port}'
             try:
+                if modo in ('rendimiento', 'seguridad'):
+                    from calidad import rendimiento, seguridad
+
+                    prueba = rendimiento if modo == 'rendimiento' else seguridad
+                    prueba(url, entorno, temporal, reportes)
+                    return 0
                 archivo = guardar_entorno(url, entorno, temporal)
                 if modo == 'servidor':
                     print(f'Portal: {url}\nEntorno para importar en Postman: {archivo}', flush=True)
                     input('Pulsa Entrar para detener el servidor y retirar los datos de prueba. ')
                     return 0
-                fallos = colecciones(archivo, temporal, filtro) if modo != 'selenium' else 0
+                fallos = colecciones(archivo, temporal, filtro, reportes) if modo != 'selenium' else 0
                 if modo != 'postman':
-                    funcionales = SISTEMA / 'tests/funcionales'
-                    sys.path.insert(0, str(funcionales))
-                    from _navegador_aceptacion import probar
-
-                    probar(url, entorno)
-                    subprocess.run([sys.executable, str(funcionales / 'test_acceso_web.py')], check=True)
+                    fallos += bool(ejecutar_selenium(archivo, reportes))
             finally:
                 servidor.shutdown()
                 servidor.server_close()
@@ -139,7 +164,9 @@ def ejecutar(modo, filtro):
 
 if __name__ == '__main__':
     opciones = argparse.ArgumentParser(description=__doc__)
-    opciones.add_argument('--solo', choices=('postman', 'selenium', 'servidor', 'todo'), default='todo')
+    opciones.add_argument('--solo', choices=('postman', 'selenium', 'rendimiento', 'seguridad', 'servidor', 'todo'),
+                          default='todo')
     opciones.add_argument('--coleccion', default='', help='Prefijo del nombre de colección, por ejemplo 01')
+    opciones.add_argument('--reportes', type=Path, help='Directorio donde se guardan los informes')
     args = opciones.parse_args()
-    sys.exit(ejecutar(args.solo, args.coleccion))
+    sys.exit(ejecutar(args.solo, args.coleccion, args.reportes))

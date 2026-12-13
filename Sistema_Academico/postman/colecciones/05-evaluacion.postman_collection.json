@@ -3,6 +3,22 @@
     "name": "Evaluación",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const ruta = pm.request.url.getPath();",
+          "const esOMR = ['POST', 'PUT'].includes(pm.request.method) && /\\/api\\/v1\\/cargas(?:$|\\/[^/]+\\/(?:imagen|reintentos)$)/.test(ruta);",
+          "const limite = esOMR ? 15000 : 3500;",
+          "pm.test('Tiempo de respuesta inferior a ' + limite + ' ms', function () {",
+          "  pm.expect(pm.response.responseTime).to.be.below(limite);",
+          "});"
+        ]
+      }
+    }
+  ],
   "item": [
     {
       "name": "Autenticación",
