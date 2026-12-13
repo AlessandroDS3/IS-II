@@ -56,10 +56,8 @@ class CargasOMRRepositorio(RepositorioSQL):
             raise ValueError('Esta imagen ya está cargada en el mismo examen.')
 
     def historial(self, entrada_id):
-        with self.motor.connect() as c:
-            return c.execute(text('''SELECT h.id,h.accion,h.motivo,h.creada_en,u.username usuario
-                FROM historial_cargas_omr h JOIN usuarios u ON u.id_usuario=h.usuario_id
-                WHERE h.carga_id=:id ORDER BY h.id DESC'''), {'id': entrada_id}).mappings().all()
+        return self._consultar('''SELECT id,accion,motivo,creada_en,usuario_id FROM historial_cargas_omr
+            WHERE carga_id=:id ORDER BY id DESC''', {'id': entrada_id})
 
     def archivo_anterior(self, entrada_id, historial_id):
         with self.motor.connect() as c:

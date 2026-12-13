@@ -4,11 +4,13 @@ from pathlib import Path
 from uuid import uuid4
 
 from diseno_evaluaciones.api import ICatalogoExamenes
+from evaluacion.aplicacion.historial_operadores import historial_con_operadores
 from evaluacion.aplicacion.i_cargas_omr import ICargasOMR
 from evaluacion.aplicacion.i_lector_cartillas import ILectorCartillas
 from evaluacion.aplicacion.i_preparador_cartillas import IPreparadorCartillas
 from evaluacion.dominio.estado_entrada import ESTADOS_FILTRABLES, EstadoEntrada
 from evaluacion.dominio.identificacion_cartilla import decodificar_lectura, identificar_cartilla
+from identidad_acceso.api import IConsultaUsuarios
 
 logger = logging.getLogger(__name__)
 
@@ -27,11 +29,12 @@ def _exigir_motivo(motivo, mensaje):
 
 class ImportacionCartillasAppService:
     def __init__(self, repositorio: ICargasOMR, preparador: IPreparadorCartillas, lector: ILectorCartillas,
-                 catalogo: ICatalogoExamenes | None = None):
+                 catalogo: ICatalogoExamenes | None = None, *, usuarios: IConsultaUsuarios):
         self.repositorio = repositorio
         self.catalogo = catalogo
         self.preparador = preparador
         self.lector = lector
+        self.usuarios = usuarios
 
     # ------------------------------------------------------------------ consultas
     def examenes(self):
@@ -52,7 +55,7 @@ class ImportacionCartillasAppService:
         return self.repositorio.obtener(entrada_id)
 
     def historial(self, entrada_id):
-        return self.repositorio.historial(entrada_id)
+        return historial_con_operadores(self.repositorio.historial(entrada_id), self.usuarios)
 
     def archivo_anterior(self, entrada_id, historial_id):
         return self.repositorio.archivo_anterior(entrada_id, historial_id)

@@ -69,8 +69,9 @@ def _cookie_segura():
 def construir_servicios(motor, protector):
     """Crea los servicios de aplicación conectados a sus repositorios."""
     catalogo_examenes = CatalogoExamenesRepositorio(motor)  # interfaz pública de Diseño de evaluaciones
+    cuentas = CuentaUsuarioORMRepositorio(motor)
     return ServiciosWeb(
-        acceso=CuentaUsuarioAppService(CuentaUsuarioORMRepositorio(motor), protector),
+        acceso=CuentaUsuarioAppService(cuentas, protector),
         usuarios=GestionUsuariosAppService(GestionUsuariosRepositorio(motor), protector),
         estudiantes=EstudianteAppService(EstudianteORMRepositorio(motor)),
         organizacion=OrganizacionAppService(OrganizacionRepositorio(motor)),
@@ -81,8 +82,9 @@ def construir_servicios(motor, protector):
         autoria=AutoriaPreguntasAppService(PreguntasDocenteRepositorio(motor)),
         imagenes_preguntas=ImagenesPreguntas(DATOS_PRIVADOS / 'preguntas'),
         cartillas=ImportacionCartillasAppService(CargasOMRRepositorio(motor), PreparadorCartillas(DATOS_PRIVADOS / 'cartillas'),
-                                                 LectorBurbujasOpenCV(), catalogo_examenes),
-        revision_lecturas=RevisionLecturasAppService(RevisionLecturasRepositorio(motor), catalogo_examenes),
+                                                 LectorBurbujasOpenCV(), catalogo_examenes, usuarios=cuentas),
+        revision_lecturas=RevisionLecturasAppService(RevisionLecturasRepositorio(motor), catalogo_examenes,
+                                                    usuarios=cuentas),
         calculo=CalculoResultadoAppService(CalculoResultadosRepositorio(motor)),
         publicacion=PublicacionExamenAppService(PublicacionExamenORMRepositorio(motor), catalogo_examenes),
         resultados_estudiante=ResultadosEstudianteAppService(ResultadosEstudianteRepositorio(motor)),

@@ -1,12 +1,23 @@
-"""Consulta de cuentas para autenticación."""
-from sqlalchemy import text
+"""Consultas de cuentas de Identidad y acceso."""
+from sqlalchemy import bindparam, text
+
+SQL_USERNAMES = text('SELECT id_usuario, username FROM usuarios WHERE id_usuario IN :ids').bindparams(
+    bindparam('ids', expanding=True)
+)
 
 
 class CuentaUsuarioORMRepositorio:
-    """Implementa ICuentaRepositorio."""
+    """Implementa ICuentaRepositorio e IConsultaUsuarios."""
 
     def __init__(self, motor):
         self.motor = motor
+
+    def usernames_por_id(self, ids: tuple[int, ...]) -> dict[int, str]:
+        if not ids:
+            return {}
+        with self.motor.connect() as conexion:
+            filas = conexion.execute(SQL_USERNAMES, {'ids': ids})
+            return {usuario_id: username for usuario_id, username in filas}
 
     def buscar_por_nombre(self, nombre):
         with self.motor.connect() as conexion:

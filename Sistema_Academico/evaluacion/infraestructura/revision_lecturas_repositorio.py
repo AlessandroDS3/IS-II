@@ -24,9 +24,9 @@ class RevisionLecturasRepositorio(RepositorioSQL):
 
     def historial_lecturas(self, examen):
         return self._consultar("""SELECT c.id_cartilla,r.numero_pregunta,cm.respuesta_anterior,cm.respuesta_nueva,
-            cm.resolucion,cm.motivo,cm.fecha_correccion,u.username AS usuario
+            cm.resolucion,cm.motivo,cm.fecha_correccion,cm.usuario_correccion AS usuario_id
             FROM correcciones_manual cm JOIN respuestas_detectadas r ON r.id_respuesta_detectada=cm.id_respuesta_detectada
-            JOIN cartillas c ON c.id_cartilla=r.id_cartilla JOIN usuarios u ON u.id_usuario=cm.usuario_correccion
+            JOIN cartillas c ON c.id_cartilla=r.id_cartilla
             WHERE c.id_examen=:examen ORDER BY cm.id_correccion DESC""", {'examen': examen})
 
     def corregir(self, respuesta_id, resolucion, marca, motivo, usuario):
