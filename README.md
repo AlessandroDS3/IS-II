@@ -8,6 +8,34 @@ El portal de HTML y JavaScript en `/` consume la API REST de los seis módulos. 
 director, docente y estudiante usan el mismo contrato OpenAPI que documenta Swagger UI.
 Las cuentas con varios roles pueden elegir su perfil al ingresar.
 
+El sistema apoya la preparación de simulacros, la administración de preguntas, la lectura de cartillas
+y la calificación y publicación de resultados y rankings.
+
+## Índice
+
+- [Equipo de trabajo](#equipo-de-trabajo)
+- [Estructura](#estructura)
+- [Modelo de dominio](#modelo-de-dominio)
+- [Arquitectura](#arquitectura)
+  - [Diagrama UML de paquetes](#diagrama-uml-de-paquetes)
+- [Ejecutar](#ejecutar)
+- [Documentación de la API REST](#documentación-de-la-api-rest)
+- [Pruebas](#pruebas)
+- [Pipeline de CI/CD](#pipeline-de-cicd)
+- [Datos privados y credenciales](#datos-privados-y-credenciales)
+- [Base de datos](#base-de-datos)
+
+## Equipo de trabajo
+
+| Integrante | Módulo de trabajo |
+|---|---|
+| Chayña Calcina, Elyud Chayña | Publicación y ranking |
+| Delgado Chavez, Stephano Gian Pierre | Organización académica |
+| Huarsaya Márquez, Estrella | Banco de preguntas |
+| Mamani Salazar, Diego de Alessandro | Diseño de evaluaciones |
+| Pérez Villasante, Jesus Gustavo | Evaluación |
+| Quisocala Cruz, Claudia Roxana | Identidad y acceso |
+
 ## Estructura
 
 | Paquete | Contenido |
@@ -21,7 +49,125 @@ Las cuentas con varios roles pueden elegir su perfil al ingresar.
 | `compartido/` | Kernel compartido (`Letra`), base de repositorios SQL, utilidades web, plantillas y migraciones |
 | `app.py`, `rutas.py` | Raíz de composición: crea los servicios y registra las rutas de cada módulo |
 
-Un módulo solo usa otro a través de su `api.py`. Estas reglas se verifican en `tests/test_arquitectura_modular.py`.
+Los imports Python entre módulos pasan por sus interfaces públicas en `api.py`. Las reglas de dependencias
+se verifican en [las pruebas de arquitectura](Sistema_Academico/tests/test_arquitectura_modular.py).
+
+## Modelo de dominio
+
+El diagrama muestra las entidades y relaciones principales de los seis contextos. Las flechas punteadas
+indican referencias mediante identificadores entre contextos. Cada versión de examen fija el orden de
+las preguntas y la versión de su contenido que se usará en la evaluación.
+
+```mermaid
+---
+config:
+  class:
+    hideEmptyMembersBox: true
+    nodeSpacing: 18
+    rankSpacing: 28
+---
+classDiagram
+    direction TB
+
+    namespace IdentidadAcceso {
+        class CuentaUsuario
+        class Rol
+    }
+    namespace OrganizacionAcademica {
+        class Estudiante
+        class Grupo
+        class Ciclo
+    }
+    namespace BancoPreguntas {
+        class Pregunta
+        class VersionPregunta
+    }
+    namespace DisenoEvaluaciones {
+        class Simulacro
+        class Examen
+        class VersionExamen
+        class PreguntaDeExamen
+    }
+    namespace Evaluacion {
+        class Participacion
+        class Cartilla
+        class LecturaCartilla
+        class CalculoResultado
+    }
+    namespace PublicacionRanking {
+        class PublicacionExamen
+        class EntradaPublicada
+    }
+
+    CuentaUsuario --> Rol
+    Estudiante ..> CuentaUsuario : opcional
+    Grupo --> Ciclo
+    Pregunta "1" *-- "0..*" VersionPregunta
+    Simulacro ..> Ciclo
+    Simulacro "1" --> "0..*" Examen
+    Examen "1" *-- "0..*" VersionExamen
+    VersionExamen "1" *-- "0..*" PreguntaDeExamen
+    PreguntaDeExamen ..> VersionPregunta
+    Participacion ..> Estudiante
+    Participacion ..> Examen
+    Participacion "1" *-- "0..*" Cartilla
+    LecturaCartilla --> Cartilla
+    CalculoResultado --> LecturaCartilla
+    PublicacionExamen ..> Examen
+    PublicacionExamen "1" *-- "0..*" EntradaPublicada
+    EntradaPublicada ..> CalculoResultado
+```
+
+## Arquitectura
+
+Flask sirve el portal y registra los controladores REST de cada contexto. Los controladores validan los
+datos de entrada y llaman a los servicios de aplicación. Estos coordinan el dominio y sus puertos, que
+la infraestructura implementa con SQLAlchemy, el lector de cartillas y el almacenamiento de archivos.
+
+```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 20
+    rankSpacing: 32
+---
+flowchart TB
+    Portal["Portal web<br/>HTML, CSS y JavaScript"]
+    Swagger["Swagger UI"]
+
+    subgraph Backend["Monolito modular Flask"]
+        Composicion["Raíz de composición<br/>app.py y rutas.py"]
+        Presentacion["Presentación<br/>API REST y OpenAPI"]
+        Aplicacion["Aplicación<br/>Servicios y casos de uso"]
+        Dominio["Dominio<br/>Entidades y reglas de negocio"]
+        Puertos["Puertos<br/>Interfaces de repositorio y servicios"]
+        Infraestructura["Infraestructura<br/>Adaptadores SQL, OMR y archivos"]
+
+        Composicion -.->|"Registra"| Presentacion
+        Composicion -.->|"Configura"| Infraestructura
+        Presentacion --> Aplicacion
+        Aplicacion --> Dominio
+        Aplicacion --> Puertos
+        Infraestructura -.->|"Implementa"| Puertos
+    end
+
+    Portal -->|"HTTP y JWT"| Presentacion
+    Swagger -->|"OpenAPI"| Presentacion
+    Infraestructura --> MySQL[("MySQL 8 compartido")]
+    Infraestructura --> Archivos["Imágenes y evidencias"]
+```
+
+### Diagrama UML de paquetes
+
+![Diagrama UML de los seis módulos y sus dependencias](docs/arquitectura/paquetes.png)
+
+El diagrama exportado de StarUML muestra las dependencias directas entre los seis contextos. Cada flecha
+sale del paquete consumidor y apunta al módulo que publica la interfaz `api.py`. Los seis contextos usan
+utilidades de `compartido`.
+
+Por ejemplo, Evaluación usa `ICatalogoExamenes` de Diseño de Evaluaciones e `IConsultaUsuarios` de Identidad
+y Acceso. La persistencia usa un esquema MySQL común y algunas consultas todavía combinan tablas de
+varios contextos.
 
 ## Ejecutar
 
@@ -101,22 +247,6 @@ con los resultados de pytest. El entorno Postman y los informes JSON de Newman s
 Las colecciones verifican un tiempo inferior a 3500 ms por solicitud y a 15000 ms para las operaciones
 que procesan imágenes de cartillas. Estos límites se aplican al entorno de aceptación local.
 
-### Pipeline del tercer parcial
-
-Configura `Sistema-Academico-local` como **Pipeline script from SCM**, con el `Jenkinsfile` de
-`refactor/monolito-modular`. El sondeo de Git detecta los commits publicados en esa rama. Para la
-ejecución desde GitHub, deja vacío `REPOSITORIO_LOCAL`.
-
-El agente necesita SonarScanner en `PATH`, la variable `SONAR_HOST_URL` y una credencial de texto secreto
-con ID `sistema-academico-sonar-ci`. SonarQube importa `reportes/cobertura.xml` y Jenkins registra el
-resultado del Quality Gate. El agente también necesita `JMETER_HOME` con el directorio de JMeter 5.6.3,
-Java y `ZAP_JAR` con la ruta del archivo JAR de OWASP ZAP.
-
-JMeter ejecuta 80 consultas autenticadas repartidas entre estudiantes y pendientes, con 8 usuarios,
-5 iteraciones y 4 segundos de subida. Jenkins archiva el JTL y el panel HTML en `reportes/jmeter/`.
-ZAP revisa de forma pasiva cinco solicitudes de lectura del entorno temporal, incluidas dos rutas con JWT.
-Jenkins archiva el informe HTML y el resumen de alertas en `reportes/zap/`.
-
 ### Pruebas en Postman Desktop
 
 Para ejecutar las solicitudes desde el workspace de **Postman Desktop**, inicia el mismo entorno de prueba
@@ -145,6 +275,56 @@ El JWT dura 30 minutos. El backend comprueba la cuenta activa y sus roles vigent
 El portal guarda el token en la pestaña y lo elimina al salir. Un token ya emitido sigue sujeto a su vencimiento
 y al estado de la cuenta. Las rutas clásicas siguen disponibles para la regresión mediante
 `crear_app(interfaz_clasica=True)`. El arranque normal con `run.py` abre el portal REST.
+
+## Pipeline de CI/CD
+
+El job `Sistema-Academico-local` carga el [Jenkinsfile](Jenkinsfile) desde la rama `refactor/monolito-modular`.
+Jenkins sondea Git cada minuto y ejecuta el pipeline cuando detecta un commit nuevo. Para consultar GitHub,
+configura el job como **Pipeline script from SCM** y deja vacío `REPOSITORIO_LOCAL`.
+
+```mermaid
+---
+config:
+  flowchart:
+    rankSpacing: 30
+---
+flowchart TD
+    Push["Push a refactor/monolito-modular"] --> SCM["Sondeo de Git en Jenkins"]
+    SCM --> Codigo["Código fuente"] --> Dependencias["Dependencias con Poetry"]
+    Dependencias --> Unitarias["Pruebas y cobertura con pytest"]
+    Unitarias --> Construccion["Construcción de wheel y sdist"]
+    Construccion --> Aceptacion["Pruebas de aceptación con Newman y Selenium"]
+    Aceptacion --> Sonar["SonarQube y Quality Gate"]
+    Sonar --> Carga["Rendimiento con JMeter"]
+    Carga --> Seguridad["Seguridad pasiva con OWASP ZAP"]
+    Seguridad --> Evidencia["Publicación de JUnit y archivo de evidencias"]
+    Evidencia -.-> Entrega["Despliegue con Docker pendiente"]
+```
+
+| Etapa de Jenkins | Ejecución y evidencia |
+|---|---|
+| Código fuente | Obtiene la revisión publicada desde el repositorio configurado en el job. |
+| Dependencias | Usa Python 3.13 y Poetry 2.4.3. Comprueba `poetry.lock` e instala las dependencias del proyecto y las pruebas. |
+| Pruebas y cobertura | Ejecuta pytest y genera `reportes/pytest.xml`, `reportes/cobertura.xml` y el informe HTML de cobertura. |
+| Construcción | Empaqueta el proyecto en `.whl` y `.tar.gz` dentro de `dist/`. |
+| Pruebas de aceptación | Ejecuta las seis colecciones Postman con Newman y los recorridos de Selenium en MySQL temporal. Publica sus XML JUnit en `reportes/aceptacion/`. |
+| SonarQube | Ejecuta SonarScanner, importa `reportes/cobertura.xml`, espera el Quality Gate y archiva `.scannerwork/report-task.txt`. |
+| Rendimiento con JMeter | Ejecuta 80 consultas autenticadas a estudiantes y pendientes, con 8 usuarios, 5 iteraciones y 4 segundos de subida. Archiva el JTL y el panel HTML en `reportes/jmeter/`. |
+| Seguridad pasiva con ZAP | Revisa cinco solicitudes de lectura, incluidas dos con JWT. Archiva el HTML y el resumen de alertas en `reportes/zap/`. |
+| Publicación de resultados | El bloque `post` publica los resultados JUnit y archiva los paquetes e informes generados, también si falla una etapa. |
+
+El agente Windows requiere Chrome, MySQL 8, Newman 6 o Node.js con npm, Java y SonarScanner en `PATH`.
+Configura `SONAR_HOST_URL`, `JMETER_HOME` con el directorio de JMeter 5.6.3 y `ZAP_JAR` con la ruta al JAR de ZAP.
+Jenkins obtiene el token de análisis de la credencial de texto secreto `sistema-academico-sonar-ci`
+y el acceso a MySQL de `sistema-academico-mysql-ci`.
+
+El build local **#6** se disparó al detectar un cambio en Git y terminó en `SUCCESS` con 417 pruebas aprobadas
+(135 de pytest, 270 de Newman y 12 de Selenium). SonarQube aprobó el Quality Gate con una cobertura del 50,5 %.
+JMeter registró 80 solicitudes sin errores y Jenkins archivó los informes de JMeter y ZAP.
+[Revisión verificada](https://github.com/AlessandroDS3/IS-II/commit/d43f959)
+
+El equipo gestiona las tareas del proyecto en GitHub Projects e Issues. El despliegue automático con Docker
+y la publicación de la release quedan pendientes. [Tablero del equipo](https://github.com/users/AlessandroDS3/projects/2) · [Releases](https://github.com/AlessandroDS3/IS-II/releases)
 
 ## Datos privados y credenciales
 
