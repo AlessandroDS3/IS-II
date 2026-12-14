@@ -6,10 +6,10 @@ import pytest
 from flask import Flask
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from presentacion.controllers.rutas_web import registrar_rutas
-from presentacion.controllers.servicios_web import ServiciosWeb
+from rutas import registrar_rutas
+from compartido.web.servicios_web import ServiciosWeb
 
-VISTAS = str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'presentacion' / 'vistas')
+VISTAS = str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'compartido' / 'web' / 'vistas')
 
 
 class ServicioFalso:

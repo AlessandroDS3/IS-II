@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar sesión</title>
+  <link rel="stylesheet" href="/recursos/portal/portal.css">
+  <script type="module" src="/recursos/portal/portal.js"></script>
+</head>
+<body>
+<header><span class="marca">Sistema académico</span><div id="cuenta" hidden><span id="nombre" class="user-chip"></span> <a id="cambiar-perfil" href="/elegir-rol" hidden>Cambiar perfil</a> <button id="salir" class="secundario salir-btn">Salir</button></div></header>
+<main id="perfiles" hidden><section class="tarjeta"><h1 id="titulo-perfil"></h1><nav id="enlaces-perfil" aria-label="Elegir perfil"></nav></section></main>
+<main id="acceso">
+  <form id="login" class="tarjeta">
+    <h1>Acceso académico</h1>
+    <label>Usuario<input name="usuario" autocomplete="username" required autofocus></label>
+    <label>Contraseña<input name="contrasena" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Iniciar sesión</button>
+  </form>
+</main>
+<main id="portal" hidden>
+  <aside><h2>Módulos</h2><nav id="modulos" aria-label="Módulos del sistema"></nav></aside>
+  <section id="trabajo">
+    <h1 id="titulo"></h1>
+    <label for="operacion">Operación</label><select id="operacion"></select>
+    <form id="formulario" class="tarjeta"></form>
+    <section id="resultado" aria-live="polite"></section>
+  </section>
+</main>
+<div id="mensaje" role="status" aria-live="polite"></div>
+</body></html>

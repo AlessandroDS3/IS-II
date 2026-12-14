@@ -4,14 +4,14 @@ from decimal import Decimal
 
 import pytest
 
-from aplicacion.servicios.diseno_examen_app_service import DisenoExamenAppService, respuestas_desde_csv
-from aplicacion.servicios.simulacro_app_service import SimulacroAppService
-from dominio.diseno_evaluaciones.conjunto_calificacion import ConjuntoCalificacion
-from dominio.diseno_evaluaciones.distribucion_materia import DistribucionMateria
-from dominio.diseno_evaluaciones.estado_simulacro import EstadoSimulacro
-from dominio.diseno_evaluaciones.examen import Examen
-from dominio.diseno_evaluaciones.revision_clave import RevisionClave
-from dominio.diseno_evaluaciones.simulacro import Simulacro
+from diseno_evaluaciones.aplicacion.diseno_examen_app_service import DisenoExamenAppService, respuestas_desde_csv
+from diseno_evaluaciones.aplicacion.simulacro_app_service import SimulacroAppService
+from diseno_evaluaciones.dominio.conjunto_calificacion import ConjuntoCalificacion
+from diseno_evaluaciones.dominio.distribucion_materia import DistribucionMateria
+from diseno_evaluaciones.dominio.estado_simulacro import EstadoSimulacro
+from diseno_evaluaciones.dominio.examen import Examen
+from diseno_evaluaciones.dominio.revision_clave import RevisionClave
+from diseno_evaluaciones.dominio.simulacro import Simulacro
 from tests.conftest import RepositorioFalso
 
 RESUMEN_VACIO = {'preguntas_revision': 0, 'cargas_pendientes': 0, 'cartillas_revision': 0, 'cartillas': 0,

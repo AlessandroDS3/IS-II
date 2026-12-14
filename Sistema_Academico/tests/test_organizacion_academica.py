@@ -3,13 +3,13 @@ from datetime import date
 
 import pytest
 
-from aplicacion.servicios.organizacion_app_service import OrganizacionAppService
-from dominio.organizacion_academica.ciclo import Ciclo
-from dominio.organizacion_academica.docente import Docente
-from dominio.organizacion_academica.eje_tematico import EjeTematico
-from dominio.organizacion_academica.estado_registro import EstadoRegistro
-from dominio.organizacion_academica.estudiante import Estudiante
-from dominio.organizacion_academica.reglas_organizacion import validar_datos, validar_estado, validar_transicion_estado
+from organizacion_academica.aplicacion.organizacion_app_service import OrganizacionAppService
+from organizacion_academica.dominio.ciclo import Ciclo
+from organizacion_academica.dominio.docente import Docente
+from organizacion_academica.dominio.eje_tematico import EjeTematico
+from organizacion_academica.dominio.estado_registro import EstadoRegistro
+from organizacion_academica.dominio.estudiante import Estudiante
+from organizacion_academica.dominio.reglas_organizacion import validar_datos, validar_estado, validar_transicion_estado
 from tests.conftest import RepositorioFalso
 
 

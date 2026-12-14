@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema académico · Swagger UI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='swagger/swagger-ui.css') }}">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <noscript><a href="{{ url_for('api_v1.contrato') }}">Descargar el contrato OpenAPI</a></noscript>
+  <script src="{{ url_for('static', filename='swagger/swagger-ui-bundle.js') }}"></script>
+  <script>
+    SwaggerUIBundle({
+      dom_id: '#swagger-ui',
+      url: {{ url_for('api_v1.contrato') | tojson }},
+      deepLinking: true,
+      docExpansion: 'none',
+      filter: true,
+      validatorUrl: null,
+    });
+  </script>
+</body>
+</html>
