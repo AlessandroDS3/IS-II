@@ -55,6 +55,16 @@ def test_crear_cuenta_valida_politica_y_roles():
         servicio.cambiar_roles(3, ['DOCENTE'], True, 3)
 
 
+def test_nadie_cambia_el_estado_de_su_propia_cuenta():
+    repo = RepositorioFalso()
+    servicio = GestionUsuariosAppService(repo, Protector())
+    with pytest.raises(ValueError, match='propia cuenta'):
+        servicio.cambiar_estado(3, 'INACTIVO', True, 3)
+    assert not repo.llamadas
+    servicio.cambiar_estado(4, 'INACTIVO', True, 3)
+    assert repo.llamadas == [('estado', (4, 'INACTIVO', True), {})]
+
+
 def test_cuenta_usuario():
     cuenta = CuentaUsuario('u', 'h')
     cuenta.asignar_roles(['DOCENTE', 'COORDINADOR'])

@@ -93,7 +93,7 @@ class RutasIdentidad:
 
     def estado_usuario(self, id):
         try:
-            self.usuarios_servicio.cambiar_estado(id, request.form.get('estado', ''), _es_director())
+            self.usuarios_servicio.cambiar_estado(id, request.form.get('estado', ''), _es_director(), session['usuario_id'])
             flash('Estado actualizado.', 'ok')
         except (ValueError, PermissionError) as error:
             flash(str(error), 'error')

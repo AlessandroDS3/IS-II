@@ -1,4 +1,7 @@
 """Pruebas transversales de la capa web y de exportación (Stefano)."""
+import re
+from pathlib import Path
+
 import pytest
 
 from app import crear_app
@@ -46,3 +49,25 @@ def test_celda_segura_neutraliza_formulas():
     assert celda_segura(' -1') == "' -1"
     assert celda_segura('Ana') == 'Ana'
     assert celda_segura(5) == 5
+
+
+@pytest.mark.parametrize('url', ['/', '/api/v1/docs', '/api/v1/usuarios', '/recursos/estilos_sistema.css'])
+def test_todas_las_respuestas_llevan_cabeceras_de_seguridad(cliente, url):
+    cabeceras = cliente.get(url).headers
+    assert "script-src 'self';" in cabeceras['Content-Security-Policy']
+    assert cabeceras['X-Frame-Options'] == 'DENY'
+    assert cabeceras['X-Content-Type-Options'] == 'nosniff'
+
+
+def test_ninguna_plantilla_usa_scripts_en_linea():
+    # La política de contenido los bloquearía en el navegador.
+    vistas = Path(__file__).resolve().parents[1] / 'compartido/web/vistas'
+    for plantilla in vistas.rglob('*.html'):
+        contenido = plantilla.read_text(encoding='utf-8')
+        assert not re.search(r'<script(?![^>]*\bsrc=)|\son\w+="', contenido), plantilla.name
+
+
+def test_salud_informa_si_la_base_de_datos_responde(cliente):
+    assert cliente.get('/salud').status_code == 503
+    disponible = crear_app(database_url='sqlite+pysqlite:///:memory:').test_client().get('/salud')
+    assert (disponible.status_code, disponible.json) == (200, {'estado': 'disponible'})
