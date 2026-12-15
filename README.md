@@ -559,7 +559,7 @@ disponibles en ambos modos de inicio.
 
 ## Pipeline de CI/CD
 
-El job `Sistema-Academico-local` carga el [Jenkinsfile](Jenkinsfile) desde la rama `refactor/monolito-modular`.
+El job `Sistema-Academico-local` carga el [Jenkinsfile](Jenkinsfile) desde la rama `main`.
 Jenkins sondea Git cada minuto y ejecuta el pipeline cuando detecta un commit nuevo. Para consultar GitHub,
 configura el job como **Pipeline script from SCM** y deja vacío `REPOSITORIO_LOCAL`.
 
@@ -570,7 +570,7 @@ config:
     rankSpacing: 30
 ---
 flowchart TD
-    Push["Push a refactor/monolito-modular"] --> SCM["Sondeo de Git en Jenkins"]
+    Push["Push a main"] --> SCM["Sondeo de Git en Jenkins"]
     SCM --> Codigo["Código fuente"] --> Dependencias["Dependencias con Poetry"]
     Dependencias --> Unitarias["Pruebas y cobertura con pytest"]
     Unitarias --> Construccion["Construcción de wheel y sdist"]
