@@ -23,9 +23,11 @@ class GestionUsuariosAppService:
         Autorizacion.validar_roles(roles, director)
         return self.repositorio.crear(datos, self.protector.generar_hash(clave), roles)
 
-    def cambiar_estado(self, id_usuario, estado, director):
+    def cambiar_estado(self, id_usuario, estado, director, actor):
         if estado not in ESTADOS_CUENTA:
             raise ValueError('Estado no válido.')
+        if id_usuario == actor:
+            raise ValueError('No puedes cambiar el estado de tu propia cuenta.')
         self.repositorio.estado(id_usuario, estado, director)
 
     def listar(self):

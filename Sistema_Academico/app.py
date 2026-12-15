@@ -4,9 +4,10 @@ import os
 import secrets
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, jsonify
 from flask_wtf.csrf import CSRFProtect
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 
 # Raíz de composición: único lugar que conoce las clases internas de todos los módulos.
 from banco_preguntas.aplicacion.autoria_preguntas_app_service import AutoriaPreguntasAppService
@@ -51,6 +52,15 @@ logger = logging.getLogger(__name__)
 RAIZ = Path(__file__).parent
 DATOS_PRIVADOS = RAIZ / 'datos_privados'
 MAX_SUBIDA_BYTES = 40 * 1024 * 1024
+CABECERAS_SEGURIDAD = {
+    # Las plantillas clásicas usan atributos style; los scripts solo se cargan desde archivos propios.
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                               "img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; "
+                               "form-action 'self'; frame-ancestors 'none'",
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+}
 
 
 def _clave_secreta():
@@ -91,6 +101,27 @@ def construir_servicios(motor, protector):
     )
 
 
+def _agregar_cabeceras(respuesta):
+    for nombre, valor in CABECERAS_SEGURIDAD.items():
+        respuesta.headers.setdefault(nombre, valor)
+    return respuesta
+
+
+def _registrar_salud(app, motor):
+    """Ruta que consulta el despliegue para saber si la aplicación y MySQL responden."""
+    @app.get('/salud')
+    def salud():
+        if motor is None:
+            return jsonify(estado='sin base de datos'), 503
+        try:
+            with motor.connect() as conexion:
+                conexion.execute(text('SELECT 1'))
+        except SQLAlchemyError:
+            app.logger.exception('La base de datos no responde')
+            return jsonify(estado='sin base de datos'), 503
+        return jsonify(estado='disponible')
+
+
 def crear_app(servicio_prueba=None, database_url=None, *, interfaz_clasica=False):
     """Crea la aplicación. database_url tiene prioridad sobre la variable SISTEMA_DATABASE_URL."""
     app = Flask(__name__, template_folder='compartido/web/vistas', static_folder='compartido/web/vistas/recursos', static_url_path='/recursos')
@@ -101,10 +132,13 @@ def crear_app(servicio_prueba=None, database_url=None, *, interfaz_clasica=False
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=_cookie_segura(),
                       MAX_CONTENT_LENGTH=MAX_SUBIDA_BYTES)
     url = database_url or os.environ.get('SISTEMA_DATABASE_URL')
-    if url:
-        servicios = construir_servicios(create_engine(url, pool_pre_ping=True), ProtectorCredencialesWerkzeug())
+    motor = create_engine(url, pool_pre_ping=True) if url else None
+    if motor is not None:
+        servicios = construir_servicios(motor, ProtectorCredencialesWerkzeug())
     else:
         servicios = ServiciosWeb(acceso=servicio_prueba)
+    app.after_request(_agregar_cabeceras)
+    _registrar_salud(app, motor)
     csrf.exempt(registrar_api(app, servicios))
     if interfaz_clasica:
         registrar_rutas(app, servicios)

@@ -21,6 +21,7 @@ packages = [
     { include = "app.py", from = "Sistema_Academico" },
     { include = "run.py", from = "Sistema_Academico" },
     { include = "rutas.py", from = "Sistema_Academico" },
+    { include = "wsgi.py", from = "Sistema_Academico" },
     { include = "compartido", from = "Sistema_Academico" },
     { include = "identidad_acceso", from = "Sistema_Academico" },
     { include = "organizacion_academica", from = "Sistema_Academico" },
@@ -35,6 +36,12 @@ exclude = ["**/__pycache__/**", "**/*.pyc", "**/*.local", "**/.env", "**/.env.*"
 pytest = ">=8,<10"
 pytest-cov = ">=5,<8"
 selenium = ">=4.26,<5"
+
+[tool.poetry.group.despliegue]
+optional = true
+
+[tool.poetry.group.despliegue.dependencies]
+gunicorn = ">=23,<26"
 
 [tool.pytest.ini_options]
 testpaths = ["Sistema_Academico/tests"]

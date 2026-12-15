@@ -38,7 +38,8 @@ def rendimiento(url, entorno, temporal, reportes):
         raise RuntimeError('JMeter no completó las 80 solicitudes previstas sin errores.')
 
 
-def _esperar_zap(consulta, proceso, segundos=75):
+def _esperar_zap(consulta, proceso, segundos=240):
+    # El primer arranque con un perfil nuevo puede descargar los complementos de ZAP.
     limite = monotonic() + segundos
     while proceso.poll() is None and monotonic() < limite:
         try:
@@ -48,6 +49,17 @@ def _esperar_zap(consulta, proceso, segundos=75):
             pass
         sleep(1)
     raise RuntimeError('ZAP no quedó disponible o no terminó su revisión pasiva.')
+
+
+def _cerrar_zap(proceso):
+    if proceso.poll() is None:
+        if os.name == 'nt':
+            # java.exe puede ser un lanzador: hay que cerrar también el proceso que crea.
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(proceso.pid)], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            proceso.terminate()
+        proceso.wait(timeout=15)
 
 
 def seguridad(url, entorno, temporal, reportes):
@@ -99,5 +111,4 @@ def seguridad(url, entorno, temporal, reportes):
                 zap('/JSON/core/action/shutdown/')
                 proceso.wait(timeout=15)
             except (OSError, subprocess.TimeoutExpired):
-                proceso.terminate()
-                proceso.wait(timeout=15)
+                _cerrar_zap(proceso)

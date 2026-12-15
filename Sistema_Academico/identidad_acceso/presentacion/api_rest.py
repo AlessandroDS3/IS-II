@@ -98,7 +98,7 @@ def registrar(api):
         servicio.cambiar_roles(id, datos['roles'], Rol.DIRECTOR in g.cuenta['roles'], g.cuenta['id'])
 
     @api.operacion(modulo, 'PUT', '/usuarios/<int:id>/estado', 'Cambiar estado de cuenta', 'usuarios', estado=204,
-                   descripcion='Solo un director puede modificar el estado de una cuenta de director.',
+                   descripcion='Se administra el estado de otras cuentas. Solo un director puede modificar una cuenta de director.',
                    campos={'estado': texto('Estado', 'ACTIVO', 'INACTIVO')})
     def estado_usuario(servicio, datos, id):
-        servicio.cambiar_estado(id, datos['estado'], Rol.DIRECTOR in g.cuenta['roles'])
+        servicio.cambiar_estado(id, datos['estado'], Rol.DIRECTOR in g.cuenta['roles'], g.cuenta['id'])

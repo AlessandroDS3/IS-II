@@ -1,0 +1,17 @@
+# Solo se envía a Docker lo que necesita la imagen.
+*
+!pyproject.toml
+!poetry.lock
+!nueva_base_de_datos.sql
+!datos_iniciales.sql
+!Sistema_Academico
+Sistema_Academico/tests
+Sistema_Academico/aceptacion
+Sistema_Academico/postman
+Sistema_Academico/datos_privados
+Sistema_Academico/coverage.xml
+**/__pycache__
+**/.pytest_cache
+**/.coverage
+**/*.local
+**/.env*

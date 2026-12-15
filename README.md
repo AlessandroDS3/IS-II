@@ -9,20 +9,23 @@ y estudiante. También está disponible el portal de HTML y JavaScript, que cons
 módulos según el contrato OpenAPI documentado en Swagger UI. Las cuentas con varios roles pueden elegir
 su perfil al ingresar.
 
-El sistema apoya la preparación de simulacros, la administración de preguntas, la lectura de cartillas
-y la calificación y publicación de resultados y rankings.
-
 ## Índice
 
 - [Equipo de trabajo](#equipo-de-trabajo)
+- [Propósito](#propósito)
+- [Funcionalidades](#funcionalidades)
 - [Estructura](#estructura)
 - [Modelo de dominio](#modelo-de-dominio)
 - [Arquitectura](#arquitectura)
   - [Diagrama UML de paquetes](#diagrama-uml-de-paquetes)
+- [Módulos y servicios REST](#módulos-y-servicios-rest)
 - [Ejecutar](#ejecutar)
+  - [Ejecutar con Docker](#ejecutar-con-docker)
 - [Documentación de la API REST](#documentación-de-la-api-rest)
 - [Pruebas](#pruebas)
 - [Pipeline de CI/CD](#pipeline-de-cicd)
+  - [Despliegue](#despliegue)
+  - [Gestión de issues](#gestión-de-issues)
 - [Datos privados y credenciales](#datos-privados-y-credenciales)
 - [Base de datos](#base-de-datos)
 
@@ -37,6 +40,19 @@ y la calificación y publicación de resultados y rankings.
 | Pérez Villasante, Jesus Gustavo | Evaluación |
 | Quisocala Cruz, Claudia Roxana | Identidad y acceso |
 
+## Propósito
+
+El sistema apoya el ciclo completo de un simulacro de admisión: programar
+el simulacro, reunir y aprobar las preguntas, leer las cartillas de respuestas con visión por computadora,
+calificar, y publicar los resultados y el ranking. Conserva el historial de
+correcciones de cada lectura.
+
+## Funcionalidades
+
+![Diagrama de casos de uso con los actores coordinador, docente, estudiante y director](docs/arquitectura/casos_de_uso.svg)
+
+El director también puede realizar las tareas del coordinador.
+
 ## Estructura
 
 | Paquete | Contenido |
@@ -49,6 +65,7 @@ y la calificación y publicación de resultados y rankings.
 | `publicacion_ranking/` | Publicación de resultados, ranking, reportes y resultados del estudiante |
 | `compartido/` | Kernel compartido (`Letra`), base de repositorios SQL, utilidades web, plantillas y migraciones |
 | `app.py`, `rutas.py` | Raíz de composición: crea los servicios y registra las rutas de cada módulo |
+| `run.py`, `wsgi.py` | Inicio local y entrada del servidor de despliegue |
 
 Los imports Python entre módulos pasan por sus interfaces públicas en `api.py`. Las reglas de dependencias
 se verifican en [las pruebas de arquitectura](Sistema_Academico/tests/test_arquitectura_modular.py).
@@ -57,7 +74,8 @@ se verifican en [las pruebas de arquitectura](Sistema_Academico/tests/test_arqui
 
 El diagrama muestra las entidades y relaciones principales de los seis contextos. Las flechas punteadas
 indican referencias mediante identificadores entre contextos. Cada versión de examen fija el orden de
-las preguntas y la versión de su contenido que se usará en la evaluación.
+las preguntas y la versión de su contenido que se usará en la evaluación. `VersionExamen` y `PreguntaDeExamen` representan las
+tablas `versiones_examen` y `examen_preguntas`.
 
 ```mermaid
 ---
@@ -71,33 +89,128 @@ classDiagram
     direction TB
 
     namespace IdentidadAcceso {
-        class CuentaUsuario
-        class Rol
+        class CuentaUsuario {
+            +int id
+            +str nombre_usuario
+            +list roles
+            +bool activa
+            +asignar_roles()
+            +desactivar()
+            +cambiar_credencial()
+        }
+        class Rol {
+            <<enumeration>>
+            ESTUDIANTE
+            DOCENTE
+            COORDINADOR
+            DIRECTOR
+        }
     }
     namespace OrganizacionAcademica {
-        class Estudiante
-        class Grupo
-        class Ciclo
+        class Estudiante {
+            +int id
+            +str codigo
+            +str nombres
+            +EstadoRegistro estado
+            +cambiar_asignacion()
+            +vincular_cuenta()
+        }
+        class Grupo {
+            +int id
+            +str nombre
+            +str horario
+            +str aula
+        }
+        class Ciclo {
+            +int id
+            +str nombre
+            +date fecha_inicio
+            +date fecha_fin
+            +agregar_grupo()
+            +finalizar()
+        }
     }
     namespace BancoPreguntas {
-        class Pregunta
-        class VersionPregunta
+        class Pregunta {
+            +int id
+            +int autor_id
+            +int materia_id
+            +EstadoPregunta estado
+            +enviar_a_revision()
+            +aprobar_inicialmente()
+            +devolver_a_borrador()
+        }
+        class VersionPregunta {
+            +int numero
+            +str enunciado
+            +str alternativa_correcta
+            +bool sellada
+            +sellar()
+        }
     }
     namespace DisenoEvaluaciones {
-        class Simulacro
-        class Examen
-        class VersionExamen
-        class PreguntaDeExamen
+        class Simulacro {
+            +int id
+            +str nombre
+            +date fecha_aplicacion
+            +EstadoSimulacro estado
+            +registrar_examen()
+            +confirmar()
+        }
+        class Examen {
+            +validar_configuracion()
+            +validar_revision_clave()
+            +ordenar_versiones()
+        }
+        class VersionExamen {
+            +int id_version
+            +str codigo_version
+        }
+        class PreguntaDeExamen {
+            +int numero_pregunta
+            +int id_version_pregunta
+            +Decimal puntaje
+        }
     }
     namespace Evaluacion {
-        class Participacion
-        class Cartilla
-        class LecturaCartilla
-        class CalculoResultado
+        class Participacion {
+            +int id
+            +int estudiante_id
+            +int examen_id
+            +recibir_cartilla()
+            +reemplazar_cartilla()
+            +confirmar_lectura()
+        }
+        class Cartilla {
+            +int numero_recepcion
+            +str imagen
+            +bool vigente
+        }
+        class LecturaCartilla {
+            +int id
+            +str version_lector
+            +EstadoLectura estado
+        }
+        class CalculoResultado {
+            +Decimal puntaje_total
+            +int aciertos
+            +int incorrectas
+            +int blancos
+            +marcar_revisado()
+        }
     }
     namespace PublicacionRanking {
-        class PublicacionExamen
-        class EntradaPublicada
+        class PublicacionExamen {
+            +int examen_id
+            +int version_publicacion
+            +Decimal puntaje_maximo
+            +actualizar_resultados_vigentes()
+        }
+        class EntradaPublicada {
+            +int estudiante_id
+            +Decimal puntaje
+            +int puesto
+        }
     }
 
     CuentaUsuario --> Rol
@@ -170,6 +283,148 @@ Por ejemplo, Evaluación usa `ICatalogoExamenes` de Diseño de Evaluaciones e `I
 y Acceso. La persistencia usa un esquema MySQL común y algunas consultas todavía combinan tablas de
 varios contextos.
 
+## Módulos y servicios REST
+
+Todas las URL empiezan con `/api/v1`. Los parámetros entre llaves van en la ruta, los demás en la consulta (`GET`)
+o en el cuerpo. Donde se indica el rol Coordinador también se acepta Director. El contrato completo, con tipos,
+campos opcionales y códigos de estado, está en [openapi.yaml](Sistema_Academico/openapi.yaml).
+
+### Identidad y acceso
+
+Autentica las cuentas y controla qué puede hacer cada rol. Modelos clave: `CuentaUsuario` (agregado), `Rol`.
+
+<details>
+<summary>5 operaciones</summary>
+
+| Método | URL | Operación | Parámetros | Rol |
+|---|---|---|---|---|
+| POST | `/auth/token` | Iniciar sesión | `usuario`, `contrasena` | Público |
+| GET | `/usuarios` | Consultar usuarios | — | Coordinador |
+| POST | `/usuarios` | Crear usuario | `username`, `nombres`, `apellidos`, `contrasena`, `roles` | Coordinador |
+| PUT | `/usuarios/{id}/roles` | Cambiar roles | `id`, `roles` | Coordinador |
+| PUT | `/usuarios/{id}/estado` | Cambiar estado de cuenta | `id`, `estado` | Coordinador |
+
+</details>
+
+### Organización académica
+
+Administra estudiantes, docentes, ciclos, grupos, áreas y materias. Modelos clave: `Estudiante` y `Ciclo` (agregados), `Grupo`, `Docente`, `EjeTematico`, `Materia`.
+
+<details>
+<summary>13 operaciones</summary>
+
+| Método | URL | Operación | Parámetros | Rol |
+|---|---|---|---|---|
+| GET | `/estudiantes` | Consultar estudiantes | `q` | Coordinador |
+| POST | `/estudiantes` | Registrar estudiante | `codigo`, `nombres`, `apellidos`, `dni`, `email`, `telefono` | Coordinador |
+| GET | `/estudiantes/{id}` | Consultar ficha del estudiante | `id` | Coordinador |
+| PUT | `/estudiantes/{id}` | Editar estudiante | `id`, `codigo`, `nombres`, `apellidos`, `dni`, `email`, `telefono` | Coordinador |
+| PUT | `/estudiantes/{id}/estado` | Cambiar estado del estudiante | `id`, `estado` | Coordinador |
+| PUT | `/estudiantes/{id}/cuenta` | Vincular cuenta de estudiante | `id`, `usuario` | Coordinador |
+| GET | `/estudiantes/{id}/asignaciones` | Consultar asignaciones | `id` | Coordinador |
+| POST | `/estudiantes/{id}/asignaciones` | Asignar grupo y área | `id`, `grupo`, `area`, `fecha` | Coordinador |
+| GET | `/catalogos` | Consultar organización académica | — | Coordinador |
+| POST | `/catalogos` | Crear elemento de catálogo | `tipo`, `nombre`, `codigo`, `horario`, `aula`, `fecha_inicio`, `fecha_fin`, `id_eje`, `id_ciclo` | Coordinador |
+| PUT | `/catalogos/{id}` | Editar elemento de catálogo | `id`, `tipo`, `nombre`, `codigo`, `horario`, `aula`, `fecha_inicio`, `fecha_fin`, `id_eje`, `id_ciclo` | Coordinador |
+| PUT | `/catalogos/{id}/estado` | Cambiar estado en catálogo | `id`, `tipo`, `estado` | Coordinador |
+| PUT | `/asignaciones-docentes` | Asignar o retirar materia de docente | `docente`, `materia`, `accion` | Coordinador |
+
+</details>
+
+### Banco de preguntas
+
+Permite redactar, versionar y aprobar las preguntas de los exámenes. Modelos clave: `Pregunta` (agregado), `VersionPregunta`, `RevisionPregunta`.
+
+<details>
+<summary>10 operaciones</summary>
+
+| Método | URL | Operación | Parámetros | Rol |
+|---|---|---|---|---|
+| GET | `/preguntas` | Consultar banco de preguntas | `examen`, `materia`, `area`, `eje`, `estado` | Coordinador |
+| POST | `/preguntas/{id}/revisiones` | Revisar pregunta | `id`, `version`, `accion`, `observacion` | Coordinador |
+| GET | `/docente/preguntas` | Consultar mis preguntas | `estado`, `materia`, `examen` | Docente |
+| POST | `/docente/preguntas` | Redactar pregunta | `enunciado`, `respuesta`, `accion`, `areas`, `tema_nuevo`, `materia`, `tema`, `examen`, `alternativa_A`…`alternativa_E`, `imagen_ENUNCIADO`, `imagen_A`…`imagen_E` | Docente |
+| GET | `/docente/preguntas/{id}` | Consultar versión de mi pregunta | `id`, `version` | Docente |
+| PUT | `/docente/preguntas/{id}` | Editar borrador | `id`, `enunciado`, `respuesta`, `accion`, `areas`, `tema_nuevo`, `materia`, `tema`, `version`, `examen`, `alternativa_A`…`alternativa_E`, `imagen_ENUNCIADO`, `imagen_A`…`imagen_E` | Docente |
+| POST | `/docente/temas` | Registrar tema | `materia`, `nombre` | Docente |
+| GET | `/docente/estadisticas` | Consultar mis estadísticas | — | Docente |
+| GET | `/docente/imagenes/{id}` | Ver imagen de mi pregunta | `id` | Docente |
+| GET | `/preguntas/imagenes/{id}` | Ver imagen de pregunta | `id` | Coordinador |
+
+</details>
+
+### Diseño de evaluaciones
+
+Programa simulacros y define las preguntas, puntajes y claves de cada examen. Modelos clave: `Simulacro` (agregado), `Examen`, `RevisionClave`, `ConjuntoCalificacion`.
+
+<details>
+<summary>10 operaciones</summary>
+
+| Método | URL | Operación | Parámetros | Rol |
+|---|---|---|---|---|
+| GET | `/simulacros` | Consultar simulacros | — | Coordinador |
+| POST | `/simulacros` | Programar simulacro | `nombre`, `fecha`, `ciclo`, `areas` | Coordinador |
+| POST | `/simulacros/{id}/areas` | Agregar áreas al simulacro | `id`, `areas` | Coordinador |
+| GET | `/simulacros/{id}` | Consultar avance del simulacro | `id`, `examen` | Coordinador |
+| POST | `/examenes` | Crear examen por área | `nombre`, `fecha`, `area`, `simulacro` | Coordinador |
+| PUT | `/examenes/{id}/recepcion` | Abrir o cerrar recepción de preguntas | `id`, `accion` | Coordinador |
+| GET | `/examenes/{id}/configuracion` | Consultar configuración del examen | `id` | Coordinador |
+| PUT | `/examenes/{id}/configuracion` | Configurar examen | `id`, `preguntas`, `puntajes`, `versiones`, `penalizacion` | Coordinador |
+| POST | `/versiones/{id}/claves` | Registrar clave | `id`, `respuestas`, `motivo` | Coordinador |
+| POST | `/versiones/{id}/claves/csv` | Importar clave desde CSV | `id`, `archivo`, `motivo` | Coordinador |
+
+</details>
+
+### Evaluación
+
+Lee las cartillas, permite corregir las lecturas y calcula los resultados. Modelos clave: `Participacion` (agregado), `Cartilla`, `LecturaCartilla`, `CalculoResultado`.
+
+<details>
+<summary>18 operaciones</summary>
+
+| Método | URL | Operación | Parámetros | Rol |
+|---|---|---|---|---|
+| GET | `/pendientes` | Consultar pendientes de evaluación | — | Coordinador |
+| GET | `/cargas` | Consultar cargas de cartillas | `examen`, `pagina`, `estado` | Coordinador |
+| POST | `/cargas` | Importar cartillas | `examen`, `archivos` | Coordinador |
+| GET | `/cargas/{id}` | Consultar detalle de carga | `id` | Coordinador |
+| GET | `/cargas/{id}/imagen` | Descargar imagen de carga | `id`, `historial` | Coordinador |
+| PUT | `/cargas/{id}/imagen` | Reemplazar imagen | `id`, `motivo`, `imagen` | Coordinador |
+| PUT | `/cargas/{id}/identificacion` | Identificar cartilla | `id`, `estudiante`, `version` | Coordinador |
+| POST | `/cargas/{id}/reintentos` | Reintentar lectura | `id`, `motivo` | Coordinador |
+| POST | `/cargas/{id}/registro` | Registrar cartilla identificada | `id`, `motivo` | Coordinador |
+| POST | `/cargas/{id}/descarte` | Descartar entrada | `id`, `motivo` | Coordinador |
+| GET | `/lecturas` | Consultar lecturas | `examen` | Coordinador |
+| GET | `/cartillas/{id}/imagen` | Descargar cartilla registrada | `id` | Coordinador |
+| POST | `/lecturas/{id}/correcciones` | Corregir lectura | `id`, `motivo`, `resolucion`, `marca` | Coordinador |
+| POST | `/cartillas/{id}/validacion` | Validar cartilla | `id` | Coordinador |
+| GET | `/resultados` | Consultar resultados calculados | `examen` | Coordinador |
+| GET | `/resultados/{id}` | Consultar detalle de resultado | `id`, `examen` | Coordinador |
+| POST | `/resultados/{id}/revision` | Revisar resultado | `id` | Coordinador |
+| POST | `/examenes/{id}/calculos` | Calcular resultados | `id` | Coordinador |
+
+</details>
+
+### Publicación y ranking
+
+Publica los resultados y ofrece rankings, informes y consultas del estudiante. Modelos clave: `PublicacionExamen` (agregado), `EntradaPublicada`.
+
+<details>
+<summary>8 operaciones</summary>
+
+| Método | URL | Operación | Parámetros | Rol |
+|---|---|---|---|---|
+| GET | `/ranking` | Consultar ranking publicado | `examen` | Coordinador |
+| POST | `/examenes/{id}/publicacion` | Publicar resultados | `id` | Coordinador |
+| GET | `/examenes/{id}/ranking.csv` | Descargar ranking en CSV | `id` | Coordinador |
+| GET | `/examenes/{id}/ranking.xlsx` | Descargar ranking en Excel | `id` | Coordinador |
+| GET | `/direccion/estadisticas` | Consultar estadísticas institucionales | `ciclo` | Director |
+| GET | `/direccion/reporte.csv` | Descargar informe institucional | `ciclo` | Director |
+| GET | `/mis-resultados` | Consultar mis resultados publicados | — | Estudiante |
+| GET | `/mis-resultados/{id}` | Consultar mi resultado | `id` | Estudiante |
+
+</details>
+
 ## Ejecutar
 
 1. Instala Python 3.11 o superior y MySQL 8. Para una instalación nueva, ejecuta `nueva_base_de_datos.sql`
@@ -200,6 +455,28 @@ varios contextos.
 
    Este comando abre la interfaz clásica. Para usar el portal REST en la misma dirección, agrega
    `--portal-rest` al comando de inicio.
+
+### Ejecutar con Docker
+
+Con Docker Desktop en marcha, define las dos claves y levanta la aplicación con su propia base de datos MySQL:
+
+```powershell
+$env:SISTEMA_MYSQL_PASSWORD = 'una-clave-larga'
+$env:SISTEMA_SECRET_KEY = python -c "import secrets; print(secrets.token_hex(32))"
+docker compose up -d --build --wait
+```
+
+La aplicación queda en http://127.0.0.1:8081/. La contraseña de MySQL se fija al crear el volumen de datos, así que
+debes conservar la misma en los siguientes arranques. Los datos y las imágenes se guardan en volúmenes:
+`docker compose down` los conserva y `docker compose down -v` los borra.
+
+| Variable opcional | Uso | Valor por defecto |
+|---|---|---|
+| `SISTEMA_PUERTO_WEB` | Puerto local de la aplicación | `8081` |
+| `SISTEMA_PORTAL_REST` | `1` muestra el portal REST en lugar de la interfaz clásica | interfaz clásica |
+| `SISTEMA_VERSION` | Etiqueta de las imágenes | `local` |
+
+Las cuentas de `datos_iniciales.sql` son de prueba. Cambia sus contraseñas antes de exponer la aplicación en una red.
 
 ## Documentación de la API REST
 
@@ -301,8 +578,8 @@ flowchart TD
     Aceptacion --> Sonar["SonarQube y Quality Gate"]
     Sonar --> Carga["Rendimiento con JMeter"]
     Carga --> Seguridad["Seguridad pasiva con OWASP ZAP"]
-    Seguridad --> Evidencia["Publicación de JUnit y archivo de evidencias"]
-    Evidencia -.-> Entrega["Despliegue con Docker pendiente"]
+    Seguridad --> Entrega["Despliegue con Docker Compose"]
+    Entrega --> Evidencia["Publicación de JUnit, evidencias y aviso por correo"]
 ```
 
 | Etapa de Jenkins | Ejecución y evidencia |
@@ -315,20 +592,48 @@ flowchart TD
 | SonarQube | Ejecuta SonarScanner, importa `reportes/cobertura.xml`, espera el Quality Gate y archiva `.scannerwork/report-task.txt`. |
 | Rendimiento con JMeter | Ejecuta 80 consultas autenticadas a estudiantes y pendientes, con 8 usuarios, 5 iteraciones y 4 segundos de subida. Archiva el JTL y el panel HTML en `reportes/jmeter/`. |
 | Seguridad pasiva con ZAP | Revisa cinco solicitudes de lectura, incluidas dos con JWT. Archiva el HTML y el resumen de alertas en `reportes/zap/`. |
-| Publicación de resultados | El bloque `post` publica los resultados JUnit y archiva los paquetes e informes generados, también si falla una etapa. |
+| Despliegue con Docker | Solo si todo lo anterior pasó: construye las imágenes con el número de build, reemplaza los contenedores y espera a que `/salud` confirme la conexión con MySQL. |
+| Publicación de resultados | El bloque `post` publica los resultados JUnit, archiva los paquetes e informes generados y avisa al equipo por correo, también si falla una etapa. |
 
-El agente Windows requiere Chrome, MySQL 8, Newman 6 o Node.js con npm, Java y SonarScanner en `PATH`.
+El agente Windows requiere Python 3.13, Chrome, MySQL 8, Newman 6 o Node.js con npm, Java, SonarScanner en `PATH`
+y Docker Desktop en marcha.
 Configura `SONAR_HOST_URL`, `JMETER_HOME` con el directorio de JMeter 5.6.3 y `ZAP_JAR` con la ruta al JAR de ZAP.
 Jenkins obtiene el token de análisis de la credencial de texto secreto `sistema-academico-sonar-ci`
 y el acceso a MySQL de `sistema-academico-mysql-ci`.
 
-El build local **#6** se disparó al detectar un cambio en Git y terminó en `SUCCESS` con 417 pruebas aprobadas
+### Despliegue
+
+La etapa usa dos credenciales de Jenkins de tipo **texto secreto**:
+
+| ID | Contenido |
+|---|---|
+| `sistema-academico-mysql-despliegue` | Contraseña de la base de datos desplegada. No la cambies después del primer despliegue |
+| `sistema-academico-secret-key` | Clave de firma de JWT y sesiones, con al menos 32 bytes aleatorios |
+
+Para recibir avisos, configura el servidor SMTP en Jenkins y define la variable global `CORREO_EQUIPO` con los
+correos separados por comas. Sin esa variable, el pipeline funciona igual y no envía correos.
+
+Los scripts SQL solo se cargan en el primer despliegue. Un cambio posterior del esquema se aplica con los
+[scripts de actualización](Sistema_Academico/compartido/persistencia/migraciones/MIGRACIONES.md).
+
+### Gestión de issues
+
+El equipo planifica en el [tablero de GitHub Projects](https://github.com/users/AlessandroDS3/projects/2), con las
+etapas TO-DO, CURRENT, ITERATION, IN PROGRESS, FIX VALIDATION y DONE.
+
+1. Cada requisito, mejora o corrección se registra como issue con una etiqueta (`enhancement`, `code smell`, `bug`…),
+   un responsable y una lista de verificación.
+2. El trabajo se hace en una rama de la funcionalidad y sus commits citan el issue, por ejemplo `Fix #24`.
+3. La rama se integra en `development` y después en `main` mediante pull request.
+4. Si el pipeline falla, el equipo recibe el aviso y registra o reabre el issue correspondiente.
+5. Las versiones terminadas se publican en [Releases](https://github.com/AlessandroDS3/IS-II/releases).
+
+### Resultados
+
+El build local **#6**, anterior a la etapa de despliegue, se disparó al detectar un cambio en Git y terminó en `SUCCESS` con 417 pruebas aprobadas
 (135 de pytest, 270 de Newman y 12 de Selenium). SonarQube aprobó el Quality Gate con una cobertura del 50,5 %.
 JMeter registró 80 solicitudes sin errores y Jenkins archivó los informes de JMeter y ZAP.
 [Revisión verificada](https://github.com/AlessandroDS3/IS-II/commit/d43f959)
-
-El equipo gestiona las tareas del proyecto en GitHub Projects e Issues. El despliegue automático con Docker
-y la publicación de la release quedan pendientes. [Tablero del equipo](https://github.com/users/AlessandroDS3/projects/2) · [Releases](https://github.com/AlessandroDS3/IS-II/releases)
 
 ## Datos privados y credenciales
 

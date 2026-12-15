@@ -4,7 +4,7 @@ pipeline {
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
-        timeout(time: 15, unit: 'MINUTES')
+        timeout(time: 40, unit: 'MINUTES')
     }
 
     parameters {
@@ -113,6 +113,25 @@ pipeline {
                 }
             }
         }
+
+        stage('Despliegue con Docker') {
+            // SonarQube, JMeter y ZAP dejan continuar el pipeline si fallan: aquí se exige que todo haya pasado.
+            when { expression { currentBuild.currentResult == 'SUCCESS' } }
+            environment {
+                SISTEMA_VERSION = "${env.BUILD_NUMBER}"
+            }
+            steps {
+                withCredentials([string(credentialsId: 'sistema-academico-mysql-despliegue', variable: 'SISTEMA_MYSQL_PASSWORD'),
+                                 string(credentialsId: 'sistema-academico-secret-key', variable: 'SISTEMA_SECRET_KEY')]) {
+                    // Un corte de red al descargar dependencias no debe perder todo el build.
+                    retry(2) {
+                        bat 'docker compose build'
+                    }
+                    bat 'docker compose up -d --wait --wait-timeout 300'
+                    bat 'docker compose ps'
+                }
+            }
+        }
     }
 
     post {
@@ -120,6 +139,16 @@ pipeline {
             junit testResults: 'reportes/pytest.xml,reportes/aceptacion/*.xml', allowEmptyResults: true
             archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz,reportes/**,.scannerwork/report-task.txt',
                              allowEmptyArchive: true
+            script {
+                if (env.CORREO_EQUIPO?.trim()) {
+                    // Un fallo del servidor de correo no cambia el resultado del build.
+                    catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                        mail to: env.CORREO_EQUIPO.trim(),
+                             subject: "${currentBuild.currentResult}: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                             body: "Resultado: ${currentBuild.currentResult}\nDetalle e informes: ${env.BUILD_URL}"
+                    }
+                }
+            }
         }
     }
 }
