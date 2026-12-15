@@ -630,10 +630,14 @@ etapas TO-DO, CURRENT, ITERATION, IN PROGRESS, FIX VALIDATION y DONE.
 
 ### Resultados
 
-El build local **#6**, anterior a la etapa de despliegue, se disparó al detectar un cambio en Git y terminó en `SUCCESS` con 417 pruebas aprobadas
-(135 de pytest, 270 de Newman y 12 de Selenium). SonarQube aprobó el Quality Gate con una cobertura del 50,5 %.
-JMeter registró 80 solicitudes sin errores y Jenkins archivó los informes de JMeter y ZAP.
-[Revisión verificada](https://github.com/AlessandroDS3/IS-II/commit/d43f959)
+El build **#10** de Jenkins terminó en `SUCCESS` desde `main`.
+
+- Pasaron 148 pruebas de pytest, 270 aserciones de Newman y 12 pruebas de Selenium.
+- SonarQube aprobó el Quality Gate con 95,3 % de cobertura en código nuevo y 51,9 % de cobertura global.
+- JMeter registró 80 solicitudes sin errores. Jenkins archivó los informes de JMeter y del análisis pasivo de ZAP.
+- Docker Compose inició MySQL y la aplicación. La comprobación de `/salud` devolvió HTTP 200.
+
+[Commit verificado en el build #10](https://github.com/AlessandroDS3/IS-II/commit/4195761e470c4f2a885224a13f7cf0b6da3cdd2a)
 
 ## Datos privados y credenciales
 
